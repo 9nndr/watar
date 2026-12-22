@@ -93,7 +93,7 @@ fun HomeScreen(
 
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(bottom = 130.dp),
+        contentPadding = PaddingValues(bottom = 180.dp),
     ) {
         item {
             Row(

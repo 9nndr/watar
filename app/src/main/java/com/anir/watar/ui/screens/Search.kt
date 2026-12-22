@@ -151,7 +151,7 @@ fun SearchScreen(
             query.isBlank() -> EmptyBlock("ابحث عن أي شيء", "اكتب اسم أغنية أو فنان وستجده هنا")
             loading -> LoadingBlock()
             error != null -> EmptyBlock("حدث خطأ", error!!)
-            tab == 0 -> LazyColumn(contentPadding = PaddingValues(bottom = 140.dp)) {
+            tab == 0 -> LazyColumn(contentPadding = PaddingValues(bottom = 180.dp)) {
                 if (songs.isEmpty() && searched) {
                     item { EmptyBlock("لا نتائج", "جرّب كلمات أخرى") }
                 }
@@ -165,7 +165,7 @@ fun SearchScreen(
                     )
                 }
             }
-            tab == 1 -> LazyColumn(contentPadding = PaddingValues(bottom = 140.dp)) {
+            tab == 1 -> LazyColumn(contentPadding = PaddingValues(bottom = 180.dp)) {
                 if (artists.isEmpty() && searched) {
                     item { EmptyBlock("لا نتائج", "جرّب اسمًا آخر") }
                 }
@@ -194,7 +194,7 @@ fun SearchScreen(
                     }
                 }
             }
-            else -> LazyColumn(contentPadding = PaddingValues(bottom = 140.dp)) {
+            else -> LazyColumn(contentPadding = PaddingValues(bottom = 180.dp)) {
                 if (albums.isEmpty() && searched) {
                     item { EmptyBlock("لا نتائج", "جرّب اسم ألبوم آخر") }
                 }

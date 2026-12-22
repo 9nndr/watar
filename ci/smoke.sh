@@ -23,15 +23,21 @@ sleep 3
 adb shell input text "amr%sdiab"
 sleep 2
 adb shell input keyevent 66
-sleep 15
+sleep 12
+adb shell input keyevent 4
+sleep 2
 adb exec-out screencap -p > out/03-results.png
 
 dump ui3.xml
 adb shell wm size
 adb shell wm density
 python3 ci/tap.py out/ui3.xml "Amr" || true
-sleep 18
+sleep 6
+adb shell input keyevent 4
+sleep 14
 adb exec-out screencap -p > out/04-player.png
+adb shell dumpsys media_session | grep -E "state=|metadata|description=" | head -20 > out/playing.txt
+adb shell dumpsys media_session | grep -A2 "PlaybackState" | head -20 >> out/playing.txt
 
 adb shell dumpsys media_session > out/media_session.txt 2>&1 || true
 adb logcat -d -v brief > out/logcat.txt 2>&1 || true

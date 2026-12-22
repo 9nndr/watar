@@ -79,10 +79,15 @@ object Music {
     // ------------------------------------------------------------------- home
 
     suspend fun trending(): List<Track> = io {
-        val url = service.kioskList.getListLinkHandlerFactoryByType("trending_music")
-            .fromId("trending_music").url
-        val info = KioskInfo.getInfo(service, url)
-        info.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull(::toTrack)
+        val fromKiosk = try {
+            val url = service.kioskList.getListLinkHandlerFactoryByType("trending_music")
+                .fromId("trending_music").url
+            val info = KioskInfo.getInfo(service, url)
+            info.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull(::toTrack)
+        } catch (error: Exception) {
+            emptyList()
+        }
+        if (fromKiosk.isNotEmpty()) fromKiosk else songs("أفضل الأغاني العربية 2026", 24)
     }
 
     suspend fun related(track: Track): List<Track> = io {

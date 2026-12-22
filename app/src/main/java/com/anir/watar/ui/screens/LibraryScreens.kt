@@ -83,7 +83,7 @@ fun LibraryScreen(
         Spacer(Modifier.height(10.dp))
 
         when (tab) {
-            0 -> LazyColumn(contentPadding = PaddingValues(bottom = 140.dp)) {
+            0 -> LazyColumn(contentPadding = PaddingValues(bottom = 180.dp)) {
                 if (favorites.isEmpty()) {
                     item { EmptyBlock("لا مفضلات بعد", "اضغط القلب بجانب أي أغنية لتظهر هنا") }
                 } else {
@@ -116,7 +116,7 @@ fun LibraryScreen(
                     }
                 }
             }
-            1 -> LazyColumn(contentPadding = PaddingValues(bottom = 140.dp)) {
+            1 -> LazyColumn(contentPadding = PaddingValues(bottom = 180.dp)) {
                 if (recents.isEmpty()) {
                     item { EmptyBlock("لم تستمع لشيء بعد", "شغّل أغنية وسنحفظها هنا") }
                 }
@@ -130,7 +130,7 @@ fun LibraryScreen(
                     )
                 }
             }
-            else -> LazyColumn(contentPadding = PaddingValues(bottom = 140.dp)) {
+            else -> LazyColumn(contentPadding = PaddingValues(bottom = 180.dp)) {
                 item {
                     Row(
                         Modifier

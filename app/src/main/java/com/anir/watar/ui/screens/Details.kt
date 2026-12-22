@@ -78,7 +78,7 @@ fun ArtistScreen(
     val accent = LocalAccent.current
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(bottom = 140.dp),
+        contentPadding = PaddingValues(bottom = 180.dp),
     ) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
@@ -161,7 +161,7 @@ fun AlbumScreen(
     val accent = LocalAccent.current
     LazyColumn(
         Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(bottom = 140.dp),
+        contentPadding = PaddingValues(bottom = 180.dp),
     ) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
@@ -240,7 +240,7 @@ fun PlaylistScreen(
             }
         }
         Spacer(Modifier.height(10.dp))
-        LazyColumn(contentPadding = PaddingValues(bottom = 140.dp)) {
+        LazyColumn(contentPadding = PaddingValues(bottom = 180.dp)) {
             if (playlist.tracks.isEmpty()) {
                 item { EmptyBlock("القائمة فارغة", "أضف أغاني من زر النقاط بجانب أي أغنية") }
             }
