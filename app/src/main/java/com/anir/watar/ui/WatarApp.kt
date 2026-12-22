@@ -49,6 +49,11 @@ import com.anir.watar.ui.screens.SettingsScreen
 import com.anir.watar.ui.screens.TrackActionsSheet
 import com.anir.watar.ui.theme.WatarTheme
 
+object DebugNav {
+    /** Set from an adb extra so CI can open a screen directly. */
+    var start: String? = null
+}
+
 sealed interface Route {
     data object Home : Route
     data class Search(val query: String = "") : Route
@@ -65,7 +70,14 @@ fun WatarApp() {
     var accentIndex by remember { mutableIntStateOf(Prefs.accent) }
     WatarTheme(accentIndex) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            val stack = remember { mutableStateListOf<Route>(Route.Home) }
+            val first = when (DebugNav.start) {
+                "equalizer" -> Route.Equalizer
+                "settings" -> Route.Settings
+                "library" -> Route.Library
+                "search" -> Route.Search()
+                else -> Route.Home
+            }
+            val stack = remember { mutableStateListOf<Route>(first) }
             val route = stack.last()
             var playerOpen by remember { mutableStateOf(false) }
             var sheetTrack by remember { mutableStateOf<Track?>(null) }

@@ -55,9 +55,19 @@ sleep 5
 adb exec-out screencap -p > out/05-equalizer.png
 
 adb shell am force-stop com.anir.watar
-sleep 1
-adb shell am start -n com.anir.watar/.MainActivity
-sleep 12
-adb exec-out screencap -p > out/06-relaunch.png
+sleep 2
+adb shell am start -n com.anir.watar/.MainActivity --es watar_debug_screen equalizer
+sleep 10
+adb exec-out screencap -p > out/06-equalizer.png
 dump ui5.xml
+adb shell am force-stop com.anir.watar
+sleep 2
+adb shell am start -n com.anir.watar/.MainActivity --es watar_debug_screen settings
+sleep 8
+adb exec-out screencap -p > out/07-settings.png
+adb shell am force-stop com.anir.watar
+sleep 2
+adb shell am start -n com.anir.watar/.MainActivity --es watar_debug_screen library
+sleep 8
+adb exec-out screencap -p > out/08-library.png
 ls -la out

@@ -27,12 +27,14 @@ class MainActivity : ComponentActivity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 11)
         }
 
+        com.anir.watar.ui.DebugNav.start = intent.getStringExtra("watar_debug_screen")
         handleDebugAudio(intent)
         setContent { WatarApp() }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        com.anir.watar.ui.DebugNav.start = intent.getStringExtra("watar_debug_screen")
         handleDebugAudio(intent)
     }
 
