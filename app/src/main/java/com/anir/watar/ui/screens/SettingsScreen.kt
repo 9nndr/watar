@@ -92,10 +92,18 @@ fun SettingsScreen(
                                 if (index == accentIndex) {
                                     Box(
                                         Modifier
-                                            .size(16.dp)
+                                            .size(18.dp)
                                             .clip(CircleShape)
-                                            .background(Color(0xFF15121F)),
-                                    )
+                                            .background(Color.White.copy(alpha = 0.92f)),
+                                    ) {
+                                        Box(
+                                            Modifier
+                                                .size(8.dp)
+                                                .clip(CircleShape)
+                                                .background(option.deep)
+                                                .align(Alignment.Center),
+                                        )
+                                    }
                                 }
                             }
                             Spacer(Modifier.height(6.dp))
@@ -166,7 +174,7 @@ fun SettingsScreen(
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "استخراج الصوت: مكتبة NewPipeExtractor (GPLv3).",
+                    "مكتبة استخراج الصوت NewPipeExtractor برخصة GPLv3",
                     style = MaterialTheme.typography.labelSmall,
                     color = Palette.textFaint,
                 )

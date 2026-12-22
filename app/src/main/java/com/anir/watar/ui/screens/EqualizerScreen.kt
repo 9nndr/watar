@@ -65,6 +65,12 @@ fun EqualizerScreen(onBack: () -> Unit) {
     val effect by Eq.effect.collectAsState()
     val bass by Eq.bassLevel.collectAsState()
     val available by Eq.available.collectAsState()
+    val bassSteps = listOf(
+        0f to "بدون",
+        0.35f to "خفيف",
+        0.65f to "متوسط",
+        1f to "قوي",
+    )
 
     Column(
         Modifier
@@ -123,21 +129,20 @@ fun EqualizerScreen(onBack: () -> Unit) {
                 )
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    bands.forEach { label ->
+                    bands.reversed().forEach { label ->
                         Text(label, style = MaterialTheme.typography.labelSmall, color = Palette.textFaint)
                     }
                 }
                 Spacer(Modifier.height(14.dp))
-                Text("الباص", style = MaterialTheme.typography.bodyMedium, color = Palette.textDim)
-                Slider(
-                    value = bass,
-                    onValueChange = { Eq.setBass(it) },
-                    colors = SliderDefaults.colors(
-                        thumbColor = accent.light,
-                        activeTrackColor = accent.light,
-                        inactiveTrackColor = Color.White.copy(alpha = 0.14f),
-                    ),
-                )
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("الباص", style = MaterialTheme.typography.bodyMedium, color = Palette.textDim)
+                    Spacer(Modifier.width(10.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(bassSteps) { step ->
+                            Chip(step.second, kotlin.math.abs(bass - step.first) < 0.05f) { Eq.setBass(step.first) }
+                        }
+                    }
+                }
                 if (!available) {
                     Text(
                         "المعادل غير مدعوم على هذا الجهاز، لكن المؤثرات ستُطبق عند توفرها.",
