@@ -1,0 +1,11 @@
+-keep class org.schabi.newpipe.extractor.** { *; }
+-keep class com.grack.nanojson.** { *; }
+-dontwarn org.schabi.newpipe.extractor.**
+-dontwarn com.grack.nanojson.**
+-dontwarn org.jsoup.**
+-keep class org.jsoup.** { *; }
+-keep class androidx.media3.** { *; }
+-keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
+-keepclasseswithmembers class kotlinx.serialization.json.** { kotlinx.serialization.KSerializer serializer(...); }
+-keep,includedescriptorclasses class com.anir.watar.**$$serializer { *; }
+-keepclassmembers class com.anir.watar.** { *** Companion; }
