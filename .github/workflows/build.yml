@@ -63,13 +63,13 @@ jobs:
       - name: Collect APK
         run: |
           mkdir -p apk
-          cp app/build/outputs/apk/release/app-release.apk apk/watar-1.0.0.apk
+          cp app/build/outputs/apk/release/app-release.apk apk/watar-1.0.1.apk
           ls -lh apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: watar-apk
-          path: apk/watar-1.0.0.apk
+          path: apk/watar-1.0.1.apk
           if-no-files-found: error
 
       - name: Publish release
@@ -77,11 +77,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v1.0.0"
+          TAG="v1.0.1"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" apk/watar-1.0.0.apk --clobber
+            gh release upload "$TAG" apk/watar-1.0.1.apk --clobber
           else
-            gh release create "$TAG" apk/watar-1.0.0.apk --title "وتر 1.0.0" --notes "أول إصدار من تطبيق وتر: مشغل موسيقى بواجهة زجاجية، بحث وتشغيل من يوتيوب ميوزيك، صفحة فنان وألبوم، معادل ومؤثرات، مكتبة ومفضلة وقوائم."
+            gh release create "$TAG" apk/watar-1.0.1.apk --title "وتر 1.0.1" --notes "أول إصدار من تطبيق وتر: مشغل موسيقى بواجهة زجاجية، بحث وتشغيل من يوتيوب ميوزيك، صفحة فنان وألبوم، معادل ومؤثرات، مكتبة ومفضلة وقوائم."
           fi
 
   smoke:
