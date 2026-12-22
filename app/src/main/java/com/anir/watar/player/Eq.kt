@@ -81,9 +81,9 @@ object Eq {
     fun setEnabled(value: Boolean) {
         enabled.value = value
         Prefs.eqEnabled = value
-        runCatching { equalizer?.enabled = value }
-        runCatching { bass?.enabled = value && bassLevel.value > 0f }
-        runCatching { if (!value) reverb?.enabled = false }
+        runCatching { equalizer?.let { it.enabled = value } }
+        runCatching { bass?.let { b -> b.enabled = value && bassLevel.value > 0f } }
+        runCatching { if (!value) reverb?.let { it.enabled = false } }
         apply()
     }
 
@@ -112,8 +112,10 @@ object Eq {
     fun setBass(value: Float) {
         bassLevel.value = value.coerceIn(0f, 1f)
         runCatching {
-            bass?.setStrength((bassLevel.value * 1000).toInt().toShort())
-            bass?.enabled = enabled.value && bassLevel.value > 0.01f
+            bass?.let { b ->
+                b.setStrength((bassLevel.value * 1000).toInt().toShort())
+                b.enabled = enabled.value && bassLevel.value > 0.01f
+            }
         }
     }
 
