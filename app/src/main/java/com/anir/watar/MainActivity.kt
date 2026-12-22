@@ -27,6 +27,17 @@ class MainActivity : ComponentActivity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 11)
         }
 
+        handleDebugAudio(intent)
         setContent { WatarApp() }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleDebugAudio(intent)
+    }
+
+    private fun handleDebugAudio(intent: Intent?) {
+        val url = intent?.getStringExtra("watar_debug_audio") ?: return
+        PlayerHub.playUrl(url, intent.getStringExtra("watar_debug_title") ?: "اختبار الصوت")
     }
 }

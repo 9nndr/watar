@@ -133,6 +133,38 @@ object PlayerHub {
 
     fun playSingle(track: Track) = play(listOf(track), 0)
 
+    /** Plays a plain audio URL. Used by the CI smoke test to verify the player without YouTube. */
+    fun playUrl(url: String, title: String = "اختبار الصوت") {
+        val p = exo ?: return
+        val track = Track(id = "debug-audio", title = title, artist = "اختبار", thumb = "", durationSec = 0L)
+        queue = listOf(track)
+        currentIndex = 0
+        state.update {
+            it.copy(
+                track = track,
+                buffering = true,
+                error = null,
+                positionMs = 0L,
+                durationMs = 0L,
+                index = 0,
+                queueSize = 1,
+            )
+        }
+        runCatching {
+            val item = MediaItem.Builder()
+                .setMediaId(track.id)
+                .setUri(url)
+                .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist("اختبار").build())
+                .build()
+            p.setMediaSource(ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(item))
+            p.prepare()
+            p.play()
+        }.onFailure { error ->
+            android.util.Log.e("Watar", "debug url playback failed", error)
+            state.update { it.copy(buffering = false, error = "تعذر تشغيل المقطع") }
+        }
+    }
+
     fun enqueueNext(tracks: List<Track>) {
         if (tracks.isEmpty()) return
         queue = queue + tracks

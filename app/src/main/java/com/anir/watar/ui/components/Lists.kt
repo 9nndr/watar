@@ -211,10 +211,13 @@ fun MiniPlayer(
 ) {
     val track = state.track ?: return
     val accent = LocalAccent.current
+    val shape = RoundedCornerShape(24.dp)
     Column(
         modifier
             .fillMaxWidth()
-            .glass(radius = 24.dp, fill = 0.20f)
+            .clip(shape)
+            .background(Palette.bg.copy(alpha = 0.80f))
+            .glass(radius = 24.dp, fill = 0.18f)
             .clickable(onClick = onOpen),
     ) {
         Row(
@@ -277,10 +280,13 @@ fun BottomBar(
         Triple("بحث", androidx.compose.material.icons.Icons.Rounded.Search, 1),
         Triple("المكتبة", androidx.compose.material.icons.Icons.Rounded.LibraryMusic, 2),
     )
+    val barShape = RoundedCornerShape(26.dp)
     Row(
         modifier
             .fillMaxWidth()
-            .glass(radius = 26.dp, fill = 0.18f)
+            .clip(barShape)
+            .background(Palette.bg.copy(alpha = 0.80f))
+            .glass(radius = 26.dp, fill = 0.16f)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceEvenly,

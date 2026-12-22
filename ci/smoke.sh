@@ -3,8 +3,15 @@ set -x
 mkdir -p out
 APK=$(ls apk/*.apk | head -1)
 adb install -r -g "$APK"
+adb shell am start -n com.anir.watar/.MainActivity --es watar_debug_audio "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" --es watar_debug_title "اختبار الصوت"
+sleep 18
+adb exec-out screencap -p > out/00-playback.png
+adb shell dumpsys media_session | grep -E "state=PlaybackState|metadata" | head -12 > out/playback_state.txt
+adb logcat -d -v brief | grep -E "Watar|ExoPlayerImpl|AudioTrack" | tail -25 >> out/playback_state.txt
+adb shell am force-stop com.anir.watar
+sleep 2
 adb shell am start -n com.anir.watar/.MainActivity
-sleep 25
+sleep 22
 adb exec-out screencap -p > out/01-home.png
 
 dump() {
