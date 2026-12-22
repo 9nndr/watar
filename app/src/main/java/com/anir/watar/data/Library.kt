@@ -23,9 +23,9 @@ object Library {
     fun init(context: Context) {
         if (::store.isInitialized) return
         store = context.applicationContext.getSharedPreferences("watar_library", Context.MODE_PRIVATE)
-        _favorites.value = read("favorites", ListSerializer(Track.serializer()))
-        _recents.value = read("recents", ListSerializer(Track.serializer()))
-        _playlists.value = read("playlists", ListSerializer(Playlist.serializer()))
+        _favorites.value = read("favorites", ListSerializer(Track.serializer())) ?: emptyList()
+        _recents.value = read("recents", ListSerializer(Track.serializer())) ?: emptyList()
+        _playlists.value = read("playlists", ListSerializer(Playlist.serializer())) ?: emptyList()
     }
 
     private fun <T> read(key: String, serializer: kotlinx.serialization.KSerializer<T>): T? {

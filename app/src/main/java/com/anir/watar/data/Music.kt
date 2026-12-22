@@ -87,17 +87,22 @@ object Music {
 
     suspend fun related(track: Track): List<Track> = io {
         val query = track.artist.ifBlank { track.title }
-        runCatching { songs(query, 24) }.getOrDefault(emptyList())
-            .filter { it.id != track.id }
+        try {
+            songs(query, 24).filter { it.id != track.id }
+        } catch (error: Exception) {
+            emptyList()
+        }
     }
 
     // ------------------------------------------------------------------ album
 
     suspend fun albumTracks(album: AlbumRef): List<Track> = io {
-        val direct = runCatching {
+        val direct = try {
             val info = PlaylistInfo.getInfo(service, album.url)
             info.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull(::toTrack)
-        }.getOrNull().orEmpty()
+        } catch (error: Exception) {
+            emptyList()
+        }
         if (direct.isNotEmpty()) direct
         else songs("${album.artist} ${album.name}".trim(), 30)
     }
