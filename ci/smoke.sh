@@ -48,8 +48,9 @@ adb shell dumpsys media_session > out/media_session.txt 2>&1 || true
 adb logcat -d -v brief > out/logcat.txt 2>&1 || true
 grep -iE "ExoPlayer|PlaybackException|MediaCodec|AudioTrack|AndroidRuntime" out/logcat.txt | tail -60 > out/errors.txt || true
 
+sleep 2
 dump ui4.xml
-python3 ci/tap.py out/ui4.xml "المؤثرات" || true
+python3 ci/tap.py out/ui4.xml "المعادل" || true
 sleep 5
 adb exec-out screencap -p > out/05-equalizer.png
 

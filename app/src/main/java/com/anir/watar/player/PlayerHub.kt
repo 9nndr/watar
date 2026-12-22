@@ -194,12 +194,7 @@ object PlayerHub {
             val source = result.getOrNull()
             if (source == null) {
                 android.util.Log.e("Watar", "resolve failed for ${track.id}", result.exceptionOrNull())
-                state.update {
-                    it.copy(
-                        buffering = false,
-                        error = "تعذر تشغيل هذا المقطع: " + (result.exceptionOrNull()?.message ?: ""),
-                    )
-                }
+                state.update { it.copy(buffering = false, error = "تعذر تشغيل هذا المقطع، جرّب أغنية أخرى") }
                 return@launch
             }
             android.util.Log.i("Watar", "resolved ${track.id} dash=" + (source.dash != null) + " direct=" + (source.direct != null))

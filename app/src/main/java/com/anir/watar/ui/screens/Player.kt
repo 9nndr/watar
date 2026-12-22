@@ -183,7 +183,7 @@ fun PlayerScreen(
                     )
                 }
                 Box(Modifier.size(48.dp).clickable { PlayerHub.previous() }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.SkipPrevious, "السابق", tint = Palette.text, modifier = Modifier.size(32.dp))
+                    Icon(Icons.Rounded.SkipNext, "السابق", tint = Palette.text, modifier = Modifier.size(32.dp))
                 }
                 Box(
                     Modifier
@@ -201,7 +201,7 @@ fun PlayerScreen(
                     )
                 }
                 Box(Modifier.size(48.dp).clickable { PlayerHub.next() }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.SkipNext, "التالي", tint = Palette.text, modifier = Modifier.size(32.dp))
+                    Icon(Icons.Rounded.SkipPrevious, "التالي", tint = Palette.text, modifier = Modifier.size(32.dp))
                 }
                 Box(
                     Modifier.size(44.dp).clickable {
