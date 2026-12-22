@@ -122,12 +122,18 @@ object Music {
     )
 
     suspend fun resolve(track: Track): AudioSource = io {
-        val info = StreamInfo.getInfo(service, track.url)
+        val info = try {
+            StreamInfo.getInfo(service, track.url)
+        } catch (error: Exception) {
+            android.util.Log.e("Watar", "StreamInfo failed for ${track.id}", error)
+            throw error
+        }
         val durationMs = (info.duration.coerceAtLeast(0L)) * 1000L
         val audio = info.audioStreams.filter {
             it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && !it.content.isNullOrBlank()
         }
         val mapped = audio.mapNotNull(::toAudio)
+        android.util.Log.i("Watar", "audio streams=${audio.size} mapped=${mapped.size} muxed=${info.videoStreams.size}")
         if (mapped.isNotEmpty()) {
             val manifest = Dash.audio(durationMs / 1000L, mapped)
             if (manifest != null) return@io AudioSource(dash = manifest, durationMs = durationMs)

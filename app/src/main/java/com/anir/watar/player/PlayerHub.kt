@@ -161,9 +161,16 @@ object PlayerHub {
             val result = runCatching { Music.resolve(track) }
             val source = result.getOrNull()
             if (source == null) {
-                state.update { it.copy(buffering = false, error = "تعذر تشغيل هذا المقطع") }
+                android.util.Log.e("Watar", "resolve failed for ${track.id}", result.exceptionOrNull())
+                state.update {
+                    it.copy(
+                        buffering = false,
+                        error = "تعذر تشغيل هذا المقطع: " + (result.exceptionOrNull()?.message ?: ""),
+                    )
+                }
                 return@launch
             }
+            android.util.Log.i("Watar", "resolved ${track.id} dash=" + (source.dash != null) + " direct=" + (source.direct != null))
             val p = exo ?: return@launch
             runCatching {
                 val item = buildMediaItem(track, source)
@@ -176,7 +183,8 @@ object PlayerHub {
                         durationMs = if (source.durationMs > 0) source.durationMs else it.durationMs,
                     )
                 }
-            }.onFailure {
+            }.onFailure { error ->
+                android.util.Log.e("Watar", "playback setup failed for ${track.id}", error)
                 state.update { s -> s.copy(buffering = false, error = "تعذر تشغيل هذا المقطع") }
             }
         }

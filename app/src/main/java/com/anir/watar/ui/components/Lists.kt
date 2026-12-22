@@ -214,7 +214,7 @@ fun MiniPlayer(
     Column(
         modifier
             .fillMaxWidth()
-            .glass(radius = 24.dp, fill = 0.13f)
+            .glass(radius = 24.dp, fill = 0.20f)
             .clickable(onClick = onOpen),
     ) {
         Row(
@@ -280,7 +280,7 @@ fun BottomBar(
     Row(
         modifier
             .fillMaxWidth()
-            .glass(radius = 26.dp, fill = 0.12f)
+            .glass(radius = 26.dp, fill = 0.18f)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceEvenly,
