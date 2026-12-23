@@ -110,4 +110,5 @@ dependencies {
     implementation(libs.newpipe.extractor)
     implementation(libs.androidx.webkit)
     implementation(libs.rxjava.android)
+    implementation(libs.rxandroid)
 }
