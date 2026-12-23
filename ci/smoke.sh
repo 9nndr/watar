@@ -16,6 +16,16 @@ adb shell am start -n com.anir.watar/.MainActivity --es watar_debug_lang en
 sleep 14
 shot 14-start-en
 
+# 0b) answering the first screen must leave it: youtube goes home, spotify opens its screen
+adb shell pm clear com.anir.watar >/dev/null 2>&1 || true
+adb shell am start -n com.anir.watar/.MainActivity --es watar_debug_start youtube
+sleep 14
+shot 15-after-youtube
+adb shell pm clear com.anir.watar >/dev/null 2>&1 || true
+adb shell am start -n com.anir.watar/.MainActivity --es watar_debug_start spotify
+sleep 16
+shot 16-after-spotify
+
 
 open() {
   # $1 = screenshot name, $2 = screen id the app understands, $3 = seconds to wait
