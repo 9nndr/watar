@@ -43,6 +43,11 @@ object SpotifyApi {
         val followers: Int = 0,
     )
 
+    /** Last HTTP status from Spotify, so a refusal can be told apart from "no results". */
+    @Volatile
+    var lastStatus: Int = 0
+        private set
+
     private suspend fun get(path: String): JSONObject? = withContext(Dispatchers.IO) {
         val token = SpotifyAuth.token() ?: return@withContext null
         val request = Request.Builder()
@@ -52,6 +57,7 @@ object SpotifyApi {
             .build()
         runCatching {
             Net.client.newCall(request).execute().use { response ->
+                lastStatus = response.code
                 if (response.code == 401) {
                     SpotifyAuth.signOut()
                     return@withContext null
