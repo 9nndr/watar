@@ -31,6 +31,7 @@ class MainActivity : ComponentActivity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 11)
         }
 
+        intent?.getStringExtra("watar_debug_lang")?.let { com.anir.watar.data.Prefs.langCode = it }
         handleSpotify(intent)
         val debugScreen = intent.getStringExtra("watar_debug_screen")
         if (debugScreen != null) com.anir.watar.data.Prefs.debugScreen = debugScreen
