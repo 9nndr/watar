@@ -7,10 +7,11 @@ adb install -r -g "$APK"
 shot() { adb exec-out screencap -p > "out/$1.png"; }
 
 open() {
+  # $1 = screenshot name, $2 = screen id the app understands, $3 = seconds to wait
   adb shell am force-stop com.anir.watar
   sleep 2
-  adb shell am start -n com.anir.watar/.MainActivity --es watar_debug_screen "$1"
-  sleep "${2:-14}"
+  adb shell am start -n com.anir.watar/.MainActivity --es watar_debug_screen "$2"
+  sleep "${3:-14}"
   shot "$1"
 }
 
@@ -30,14 +31,14 @@ adb shell dumpsys media_session | grep -E "state=PlaybackState|metadata|descript
 adb logcat -d -v brief | grep -E "Watar|ExoPlayerImpl|AudioTrack" | tail -30 >> out/playback_state.txt
 
 # 2) every screen, one launch each
-open 01-home 24
-open 02-search 14
-open 03-library 14
-open 04-profile 14
-open 05-settings 14
-open 06-equalizer 16
-open 07-lyrics 14
-open 08-dj 14
+open 01-home home 24
+open 02-search search 16
+open 03-library library 16
+open 04-profile profile 16
+open 05-settings settings 16
+open 06-equalizer equalizer 18
+open 07-lyrics lyrics 16
+open 08-dj dj 16
 
 # 3) a real search and play, if the runner can reach YouTube
 adb shell am force-stop com.anir.watar

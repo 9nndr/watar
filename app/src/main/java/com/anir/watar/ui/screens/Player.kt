@@ -171,8 +171,7 @@ fun PlayerScreen(
                 } else {
                     Box(
                         Modifier
-                            .fillMaxWidth()
-                            .height(330.dp)
+                            .fillMaxSize()
                             .glass(radius = 30.dp)
                             .pointerInput(Unit) {
                                 var total = 0f
