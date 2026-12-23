@@ -10,6 +10,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.anir.watar.player.PlaybackService
 import com.anir.watar.player.PlayerHub
 import com.anir.watar.ui.WatarApp
@@ -28,6 +30,7 @@ class MainActivity : ComponentActivity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 11)
         }
 
+        handleSpotify(intent)
         val debugScreen = intent.getStringExtra("watar_debug_screen")
         if (debugScreen != null) com.anir.watar.data.Prefs.debugScreen = debugScreen
         com.anir.watar.ui.DebugNav.set(debugScreen ?: com.anir.watar.data.Prefs.debugScreen.takeIf { it.isNotBlank() })
@@ -37,6 +40,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        handleSpotify(intent)
         val debugScreen = intent.getStringExtra("watar_debug_screen")
         if (debugScreen != null) com.anir.watar.data.Prefs.debugScreen = debugScreen
         com.anir.watar.ui.DebugNav.set(debugScreen ?: com.anir.watar.data.Prefs.debugScreen.takeIf { it.isNotBlank() })
@@ -76,6 +80,14 @@ class MainActivity : ComponentActivity() {
             }
         }
         return super.onKeyDown(keyCode, event)
+    }
+
+    private fun handleSpotify(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme != "watar") return
+        lifecycleScope.launch {
+            com.anir.watar.data.SpotifyAuth.complete(data)
+        }
     }
 
     private fun handleDebugAudio(intent: Intent?) {

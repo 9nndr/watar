@@ -53,6 +53,7 @@ import com.anir.watar.ui.screens.PlaylistScreen
 import com.anir.watar.ui.screens.PodcastScreen
 import com.anir.watar.ui.screens.ProfileScreen
 import com.anir.watar.ui.screens.SearchScreen
+import com.anir.watar.ui.screens.SpotifyScreen
 import com.anir.watar.ui.screens.SettingsScreen
 import com.anir.watar.ui.screens.TrackActionsSheet
 import com.anir.watar.ui.theme.WatarTheme
@@ -86,6 +87,7 @@ sealed interface Route {
     data object Settings : Route
     data object Equalizer : Route
     data object Dj : Route
+    data object Spotify : Route
     data object Lyrics : Route
     data class Artist(val name: String, val url: String = "") : Route
     data class Album(val album: AlbumRef) : Route
@@ -115,6 +117,7 @@ fun WatarApp() {
                 "profile" -> Route.Profile
                 "lyrics" -> Route.Lyrics
                 "dj" -> Route.Dj
+                "spotify" -> Route.Spotify
                 "player" -> Route.Home
                 else -> Route.Home
             }
@@ -130,6 +133,7 @@ fun WatarApp() {
                         "profile" -> Route.Profile
                         "lyrics" -> Route.Lyrics
                         "dj" -> Route.Dj
+                "spotify" -> Route.Spotify
                         "home" -> Route.Home
                         else -> null
                     }
@@ -206,6 +210,7 @@ fun WatarApp() {
                             onSettings = { push(Route.Settings) },
                             onEqualizer = { push(Route.Equalizer) },
                             onDj = { push(Route.Dj) },
+                            onSpotify = { push(Route.Spotify) },
                             onPlaylist = { push(Route.Playlist(it)) },
                             onPlay = { tracks, index -> play(tracks, index) },
                         )
@@ -217,8 +222,14 @@ fun WatarApp() {
                             },
                             onBack = { pop() },
                             onEqualizer = { push(Route.Equalizer) },
+                            onSpotify = { push(Route.Spotify) },
                         )
                         is Route.Equalizer -> EqualizerScreen(onBack = { pop() })
+                        is Route.Spotify -> SpotifyScreen(
+                            onBack = { pop() },
+                            onPlay = { tracks, index -> play(tracks, index) },
+                            onMore = { sheetTrack = it },
+                        )
                         is Route.Dj -> DjScreen(
                             onBack = { pop() },
                             onPlay = { tracks, index -> play(tracks, index) },

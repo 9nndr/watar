@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Delete
@@ -68,6 +69,7 @@ fun SettingsScreen(
     onAccent: (Int) -> Unit,
     onBack: () -> Unit,
     onEqualizer: () -> Unit,
+    onSpotify: () -> Unit,
 ) {
     val accent = LocalAccent.current
     val context = LocalContext.current
@@ -127,6 +129,14 @@ fun SettingsScreen(
             onSelect = { Prefs.repeat = it },
         )
         ToggleRow("كانفس", "تشغيل فيديو المقطع بدل الغلاف الثابت", Prefs.canvas) { Prefs.canvas = it }
+
+        Group("الحساب")
+        NavRow(
+            Icons.Rounded.AccountCircle,
+            "حساب Spotify",
+            com.anir.watar.data.SpotifyAuth.session.value?.account?.ifBlank { "متصل" } ?: "غير متصل",
+            onClick = onSpotify,
+        )
 
         Group("المعادل")
         NavRow(Icons.Rounded.Equalizer, "المعادل والمؤثرات", Eq.describe(), onEqualizer)

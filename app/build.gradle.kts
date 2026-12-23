@@ -20,8 +20,8 @@ android {
         applicationId = "com.anir.watar"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "2.1.3"
+        versionCode = 12
+        versionName = "2.2.0"
         vectorDrawables { useSupportLibrary = true }
         buildConfigField(
             "String",

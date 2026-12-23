@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.Icon
@@ -48,6 +49,7 @@ fun ProfileScreen(
     onSettings: () -> Unit,
     onEqualizer: () -> Unit,
     onDj: () -> Unit,
+    onSpotify: () -> Unit,
     onPlaylist: (String) -> Unit,
     onPlay: (List<Track>, Int) -> Unit,
 ) {
@@ -102,6 +104,12 @@ fun ProfileScreen(
                 ProfileRow(Icons.Rounded.Settings, "الإعدادات", "كل شيء قابل للتغيير", onSettings)
                 ProfileRow(Icons.Rounded.Equalizer, "المعادل والمؤثرات", "أحزمة وقوائم ومؤثرات", onEqualizer)
                 ProfileRow(Icons.Rounded.GraphicEq, "الدي جي", "اطلب مجموعة متصلة", onDj)
+                ProfileRow(
+                    Icons.Rounded.MusicNote,
+                    "حساب Spotify",
+                    com.anir.watar.data.SpotifyAuth.session.value?.account?.ifBlank { "متصل" } ?: "غير متصل",
+                    onSpotify,
+                )
                 ProfileRow(Icons.Rounded.History, "السجل", "${history.size} مقطع", {})
                 ProfileRow(Icons.Rounded.Favorite, "المفضلة", "${favorites.size} أغنية") {
                     if (favorites.isNotEmpty()) onPlay(favorites, 0)

@@ -1,0 +1,316 @@
+package com.anir.watar.ui.screens
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.anir.watar.data.Library
+import com.anir.watar.data.SpotifyApi
+import com.anir.watar.data.SpotifyAuth
+import com.anir.watar.data.Track
+import com.anir.watar.ui.components.Chip
+import com.anir.watar.ui.components.CoverArt
+import com.anir.watar.ui.components.EmptyBlock
+import com.anir.watar.ui.components.GlassIconButton
+import com.anir.watar.ui.components.LoadingBlock
+import com.anir.watar.ui.components.TrackRow
+import com.anir.watar.ui.components.glass
+import com.anir.watar.ui.theme.LocalAccent
+import com.anir.watar.ui.theme.Palette
+import kotlinx.coroutines.launch
+
+private val SPOTIFY_TABS = listOf("قوائمي", "أعجبني", "آخر ما سمعت", "فنانون")
+
+@Composable
+fun SpotifyScreen(
+    onBack: () -> Unit,
+    onPlay: (List<Track>, Int) -> Unit,
+    onMore: (Track) -> Unit,
+) {
+    val accent = LocalAccent.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val session by SpotifyAuth.session.collectAsState()
+    var tab by remember { mutableStateOf(0) }
+    var loading by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+    var playlists by remember { mutableStateOf<List<SpotifyApi.SpotPlaylist>>(emptyList()) }
+    var liked by remember { mutableStateOf<List<Track>>(emptyList()) }
+    var recents by remember { mutableStateOf<List<Track>>(emptyList()) }
+    var artists by remember { mutableStateOf<List<SpotifyApi.SpotArtist>>(emptyList()) }
+    var openPlaylist by remember { mutableStateOf<SpotifyApi.SpotPlaylist?>(null) }
+    var playlistTracks by remember { mutableStateOf<List<Pair<SpotifyApi.SpotTrack, Track?>>>(emptyList()) }
+
+    suspend fun loadAll() {
+        loading = true
+        message = ""
+        SpotifyApi.me()
+        playlists = SpotifyApi.playlists()
+        val likedRaw = SpotifyApi.liked()
+        liked = likedRaw.mapNotNull { SpotifyApi.match(it) }
+        recents = SpotifyApi.recentlyPlayed().mapNotNull { SpotifyApi.match(it) }
+        artists = SpotifyApi.followedArtists()
+        if (likedRaw.isNotEmpty() && liked.isEmpty()) message = "لقينا ${likedRaw.size} أغنية بس مفيش مقابل ليها على يوتيوب"
+        loading = false
+    }
+
+    LaunchedEffect(session?.access) {
+        if (session != null && playlists.isEmpty() && !loading) loadAll()
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GlassIconButton(Icons.Rounded.ArrowForward, "رجوع", onClick = onBack)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("حساب Spotify", style = MaterialTheme.typography.headlineMedium, color = Palette.text)
+                Text(
+                    session?.account?.ifBlank { "متصل" } ?: "غير متصل",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Palette.textFaint,
+                )
+            }
+            if (session != null) {
+                Box(
+                    Modifier.glass(radius = 50.dp).clickable {
+                        SpotifyAuth.signOut()
+                        playlists = emptyList()
+                        liked = emptyList()
+                        recents = emptyList()
+                        artists = emptyList()
+                    }.padding(horizontal = 14.dp, vertical = 7.dp),
+                ) {
+                    Text("خروج", style = MaterialTheme.typography.labelLarge, color = Palette.danger)
+                }
+            }
+        }
+
+        if (!SpotifyAuth.isConfigured()) {
+            EmptyBlock(
+                title = "التسجيل غير مهيأ",
+                subtitle = "هذا البناء من غير معرّف تطبيق Spotify، فالتسجيل مقفول.",
+            )
+            return@Column
+        }
+
+        if (session == null) {
+            Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                Text(
+                    "سجّل بحساب Spotify وهنجيب قوائمك وأغانيك المحفوظة والفنانين اللي بتتابعهم، ونشغّلهم من يوتيوب ميوزيك.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Palette.textDim,
+                )
+                Spacer(Modifier.height(16.dp))
+                Box(
+                    Modifier.fillMaxWidth().glass(radius = 50.dp).clickable {
+                        val opened = SpotifyAuth.begin(context)
+                        if (!opened) message = "تعذر فتح صفحة Spotify"
+                    }.padding(vertical = 14.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("تسجيل الدخول إلى Spotify", style = MaterialTheme.typography.labelLarge, color = accent.light)
+                }
+                if (message.isNotBlank()) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(message, style = MaterialTheme.typography.bodyMedium, color = Palette.danger)
+                }
+            }
+            return@Column
+        }
+
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            SPOTIFY_TABS.forEachIndexed { index, name -> Chip(name, tab == index) { tab = index } }
+        }
+
+        if (loading) {
+            LoadingBlock(text = "جارٍ قراءة حسابك")
+        }
+
+        val picked = openPlaylist
+        if (picked != null) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "→ ${picked.name}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = accent.light,
+                    modifier = Modifier.clickable {
+                        openPlaylist = null
+                        playlistTracks = emptyList()
+                    },
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "${playlistTracks.count { it.second != null }} من ${playlistTracks.size} لها مقابل",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Palette.textFaint,
+                )
+            }
+            Box(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp).glass(radius = 50.dp).clickable {
+                    val matched = playlistTracks.mapNotNull { it.second }
+                    if (matched.isNotEmpty()) onPlay(matched, 0)
+                }.padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("شغّل اللي له مقابل", style = MaterialTheme.typography.labelLarge, color = accent.light)
+            }
+            androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize()) {
+                items(playlistTracks.size) { index ->
+                    val (spot, match) = playlistTracks[index]
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { match?.let { onPlay(playlistTracks.mapNotNull { p -> p.second }, playlistTracks.mapNotNull { p -> p.second }.indexOf(it)) } }
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CoverArt(match?.thumb ?: spot.thumb, 50.dp, 12.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                spot.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = if (match != null) Palette.text else Palette.textFaint,
+                                maxLines = 1,
+                            )
+                            Text(
+                                if (match != null) match.artist else "لا يوجد مقابل على يوتيوب",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (match != null) Palette.textDim else Palette.danger,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+                item { Spacer(Modifier.height(130.dp)) }
+            }
+            return@Column
+        }
+
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            if (message.isNotBlank()) {
+                Text(
+                    message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Palette.danger,
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+                )
+            }
+
+            when (tab) {
+                0 -> {
+                    if (playlists.isEmpty() && !loading) {
+                        EmptyBlock(title = "لا قوائم", subtitle = "الحساب متصل لكن مفيش قوائم محفوظة")
+                    }
+                    playlists.forEach { playlist ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                openPlaylist = playlist
+                                playlistTracks = emptyList()
+                                scope.launch {
+                                    loading = true
+                                    val raw = SpotifyApi.playlistTracks(playlist.id)
+                                    playlistTracks = raw.map { it to SpotifyApi.match(it) }
+                                    loading = false
+                                }
+                            }.padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CoverArt(playlist.thumb, 54.dp, 14.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(playlist.name, style = MaterialTheme.typography.titleMedium, color = Palette.text, maxLines = 1)
+                                Text(
+                                    "${playlist.count} أغنية · ${playlist.owner}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Palette.textDim,
+                                    maxLines = 1,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                1 -> {
+                    if (liked.isEmpty() && !loading) {
+                        EmptyBlock(title = "لا أغاني محفوظة", subtitle = "أو مفيش مقابل ليها على يوتيوب")
+                    }
+                    liked.forEach { track ->
+                        TrackRow(
+                            track = track,
+                            onClick = { onPlay(liked, liked.indexOf(track)) },
+                            onFavorite = { Library.toggleFavorite(track) },
+                            onMore = { onMore(track) },
+                        )
+                    }
+                }
+
+                2 -> {
+                    if (recents.isEmpty() && !loading) {
+                        EmptyBlock(title = "لا سجل", subtitle = "آخر ما سمعته على Spotify يظهر هنا")
+                    }
+                    recents.forEach { track ->
+                        TrackRow(
+                            track = track,
+                            onClick = { onPlay(recents, recents.indexOf(track)) },
+                            onFavorite = { Library.toggleFavorite(track) },
+                            onMore = { onMore(track) },
+                        )
+                    }
+                }
+
+                else -> {
+                    if (artists.isEmpty() && !loading) {
+                        EmptyBlock(title = "لا فنانين", subtitle = "الفنانين اللي بتتابعهم على Spotify")
+                    }
+                    artists.forEach { artist ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CoverArt(artist.thumb, 50.dp, 25.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Text(artist.name, style = MaterialTheme.typography.titleMedium, color = Palette.text)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(140.dp))
+        }
+    }
+}
