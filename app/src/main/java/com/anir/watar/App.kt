@@ -1,10 +1,12 @@
 package com.anir.watar
 
 import android.app.Application
+import com.anir.watar.data.Downloads
 import com.anir.watar.data.Library
 import com.anir.watar.data.Music
 import com.anir.watar.data.Net
 import com.anir.watar.data.Prefs
+import com.anir.watar.player.Dj
 import com.anir.watar.player.PlayerHub
 
 class App : Application() {
@@ -12,8 +14,10 @@ class App : Application() {
         super.onCreate()
         Prefs.init(this)
         Library.init(this)
+        Downloads.init(this)
         Net.init()
         Music.configure()
+        Dj.init(this)
         PlayerHub.ensure(this)
     }
 }

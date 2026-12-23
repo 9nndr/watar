@@ -2,199 +2,258 @@ package com.anir.watar.player
 
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
+import android.media.audiofx.LoudnessEnhancer
 import android.media.audiofx.PresetReverb
-import com.anir.watar.data.Prefs
+import android.media.audiofx.Virtualizer
+import android.media.audiofx.Visualizer
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
 
-/** The 6-band style equalizer and effects, wired to the player's audio session. */
+/**
+ * The equalizer screen's engine. Android exposes a device equalizer with a fixed band count,
+ * so the app draws the bands the phone actually has and applies presets and effects on top.
+ */
 object Eq {
 
-    val presets = listOf("مسطح", "غناء", "باص", "رقص", "راب", "صوت", "كلاسيك")
-    val effects = listOf("بدون", "تحت الماء", "هاتف", "صدى", "قاعة", "ليلي")
+    data class Band(val index: Short, val hz: Int, val min: Short, val max: Short)
 
-    val bandFreqs = MutableStateFlow<List<Int>>(emptyList())
-    val bandLabels = MutableStateFlow<List<String>>(emptyList())
-    val levels = MutableStateFlow<List<Float>>(emptyList())
     val enabled = MutableStateFlow(false)
     val preset = MutableStateFlow("مسطح")
     val effect = MutableStateFlow("بدون")
-    val bassLevel = MutableStateFlow(0f)
+    val levels = MutableStateFlow<List<Int>>(emptyList())
+    val preamp = MutableStateFlow(0)
+    val bands = MutableStateFlow<List<Band>>(emptyList())
     val available = MutableStateFlow(false)
+    val spectrum = MutableStateFlow<List<Float>>(emptyList())
 
     private var equalizer: Equalizer? = null
     private var bass: BassBoost? = null
+    private var virtualizer: Virtualizer? = null
     private var reverb: PresetReverb? = null
-    private var bandCount = 5
-    private var minLevel = -1500
-    private var maxLevel = 1500
+    private var loudness: LoudnessEnhancer? = null
+    private var visualizer: Visualizer? = null
+    private var sessionId = 0
 
-    fun attach(sessionId: Int) {
-        if (sessionId == 0) return
+    val presets: List<String> = listOf(
+        "مسطح", "صوت", "باص", "رقص", "إلكتروني", "هيب هوب", "جاز", "كلاسيكي", "صاخب", "مخصص",
+    )
+
+    val effects: List<String> = listOf(
+        "بدون", "تحت الماء", "تحت الماء الموجة", "لو-فاي", "تليفون", "صدى", "كورس", "ريفييرب",
+    )
+
+    fun attach(audioSessionId: Int) {
+        if (audioSessionId == 0 || audioSessionId == sessionId && equalizer != null) return
+        sessionId = audioSessionId
         release()
         runCatching {
-            val eq = Equalizer(0, sessionId)
+            val eq = Equalizer(0, audioSessionId)
             equalizer = eq
-            bandCount = eq.numberOfBands.toInt()
-            minLevel = eq.bandLevelRange[0].toInt()
-            maxLevel = eq.bandLevelRange[1].toInt()
-            val freqs = (0 until bandCount).map { band ->
-                val range = eq.getBandFreqRange(band.toShort())
-                ((range[0] + range[1]) / 2000).toInt()
+            val range = eq.bandLevelRange
+            val list = mutableListOf<Band>()
+            for (i in 0 until eq.numberOfBands) {
+                val band = eq.getBand(i)
+                val hz = eq.getCenterFreq(band) / 1000
+                list.add(Band(i, hz, range[0], range[1]))
             }
-            bandFreqs.value = freqs
-            bandLabels.value = freqs.map(::labelFor)
-            if (levels.value.size != bandCount) {
-                levels.value = restoreLevels() ?: List(bandCount) { 0f }
-            }
+            bands.value = list
             available.value = true
-            eq.enabled = enabled.value
-        }
-        runCatching {
-            bass = BassBoost(0, sessionId).also { it.enabled = enabled.value && bassLevel.value > 0f }
-        }
-        runCatching {
-            reverb = PresetReverb(0, sessionId)
-        }
+            if (levels.value.size != list.size) levels.value = List(list.size) { 0 }
+        }.onFailure { available.value = false }
+        runCatching { bass = BassBoost(0, audioSessionId) }
+        runCatching { virtualizer = Virtualizer(0, audioSessionId) }
+        runCatching { reverb = PresetReverb(0, audioSessionId) }
+        runCatching { loudness = LoudnessEnhancer(audioSessionId) }
         apply()
-    }
-
-    private fun restoreLevels(): List<Float>? {
-        val raw = Prefs.eqLevels
-        if (raw.isBlank()) return null
-        val parts = raw.split(",").mapNotNull { it.toFloatOrNull() }
-        return if (parts.size == bandCount) parts else null
-    }
-
-    private fun release() {
-        runCatching { equalizer?.release() }
-        runCatching { bass?.release() }
-        runCatching { reverb?.release() }
-        equalizer = null
-        bass = null
-        reverb = null
-        available.value = false
     }
 
     fun setEnabled(value: Boolean) {
         enabled.value = value
-        Prefs.eqEnabled = value
-        runCatching { equalizer?.let { it.enabled = value } }
-        runCatching { bass?.let { b -> b.enabled = value && bassLevel.value > 0f } }
-        runCatching { if (!value) reverb?.let { it.enabled = false } }
         apply()
     }
 
     fun setPreset(name: String) {
         preset.value = name
-        Prefs.eqPreset = name
-        levels.value = presetCurve(name)
+        val table = PRESETS[name]
+        if (table != null) {
+            levels.value = scale(table)
+        }
         apply()
     }
 
     fun setEffect(name: String) {
         effect.value = name
-        Prefs.eqEffect = name
         apply()
     }
 
-    fun setBand(index: Int, value: Float) {
+    fun setLevel(index: Int, value: Int) {
         val current = levels.value.toMutableList()
         if (index !in current.indices) return
-        current[index] = value.coerceIn(-1f, 1f)
+        current[index] = value
         levels.value = current
         preset.value = "مخصص"
         apply()
     }
 
-    fun setBass(value: Float) {
-        bassLevel.value = value.coerceIn(0f, 1f)
-        runCatching {
-            bass?.let { b ->
-                b.setStrength((bassLevel.value * 1000).toInt().toShort())
-                b.enabled = enabled.value && bassLevel.value > 0.01f
-            }
-        }
-    }
-
-    fun reset() {
-        levels.value = List(bandCount) { 0f }
-        preset.value = "مسطح"
-        Prefs.eqPreset = "مسطح"
-        setBass(0f)
+    fun setPreamp(value: Int) {
+        preamp.value = value
         apply()
     }
 
-    private fun apply() {
-        val eq = equalizer ?: return
-        val effectCurve = effectCurve(effect.value)
-        val merged = levels.value.mapIndexed { i, level ->
-            (level + effectCurve.getOrElse(i) { 0f }).coerceIn(-1f, 1f)
-        }
-        runCatching {
-            merged.forEachIndexed { band, level ->
-                val millibels = (level * (if (level >= 0) maxLevel else -minLevel)).toInt()
-                eq.setBandLevel(band.toShort(), millibels.coerceIn(minLevel, maxLevel).toShort())
-            }
-            eq.enabled = enabled.value
-        }
-        runCatching {
-            val r = reverb ?: return@runCatching
-            when (effect.value) {
-                "صدى" -> { r.preset = PresetReverb.PRESET_LARGEHALL; r.enabled = enabled.value }
-                "قاعة" -> { r.preset = PresetReverb.PRESET_MEDIUMROOM; r.enabled = enabled.value }
-                "تحت الماء" -> { r.preset = PresetReverb.PRESET_PLATE; r.enabled = enabled.value }
-                else -> r.enabled = false
-            }
-        }
-        Prefs.eqLevels = levels.value.joinToString(",") { it.toString() }
+    fun reset() {
+        levels.value = List(bands.value.size) { 0 }
+        preset.value = "مسطح"
+        effect.value = "بدون"
+        preamp.value = 0
+        apply()
     }
 
-    private fun effectCurve(name: String): List<Float> = when (name) {
-        "تحت الماء" -> curve(listOf(0.5f, 0.35f, 0.1f, -0.35f, -0.6f))
-        "هاتف" -> curve(listOf(-0.8f, -0.3f, 0.45f, 0.2f, -0.7f))
-        "ليلي" -> curve(listOf(0.25f, 0.1f, 0f, -0.2f, -0.4f))
-        "صدى", "قاعة" -> curve(listOf(0f, 0f, 0.05f, 0.1f, 0.15f))
-        else -> emptyList()
-    }
-
-    private fun presetCurve(name: String): List<Float> = when (name) {
-        "غناء" -> curve(listOf(-0.3f, -0.1f, 0.4f, 0.45f, 0.25f))
-        "باص" -> curve(listOf(0.7f, 0.5f, 0.15f, 0f, -0.1f))
-        "رقص" -> curve(listOf(0.6f, 0.35f, 0f, 0.3f, 0.45f))
-        "راب" -> curve(listOf(0.65f, 0.4f, -0.05f, 0.15f, 0.3f))
-        "صوت" -> curve(listOf(-0.4f, -0.15f, 0.35f, 0.5f, 0.2f))
-        "كلاسيك" -> curve(listOf(0.35f, 0.2f, -0.1f, 0.25f, 0.4f))
-        else -> List(bandCount) { 0f }
-    }
-
-    /** Resamples a five-point curve onto the device's band count. */
-    private fun curve(points: List<Float>): List<Float> {
-        if (points.isEmpty()) return emptyList()
-        if (bandCount == points.size) return points
-        return List(bandCount) { index ->
-            val position = if (bandCount == 1) 0f else index.toFloat() / (bandCount - 1) * (points.size - 1)
-            val low = position.toInt().coerceIn(0, points.size - 1)
-            val high = min(low + 1, points.size - 1)
+    private fun scale(table: List<Int>): List<Int> {
+        val count = bands.value.size
+        if (count == 0) return emptyList()
+        if (table.size == count) return table
+        return List(count) { i ->
+            val position = if (count == 1) 0f else i.toFloat() / (count - 1) * (table.size - 1)
+            val low = position.toInt().coerceIn(0, table.lastIndex)
+            val high = (low + 1).coerceAtMost(table.lastIndex)
             val fraction = position - low
-            points[low] * (1 - fraction) + points[high] * fraction
+            (table[low] * (1 - fraction) + table[high] * fraction).toInt()
         }
     }
 
-    private fun labelFor(hz: Int): String = when {
-        hz >= 1000 -> (hz / 1000f).let { if (abs(it - it.toInt()) < 0.05f) "${it.toInt()}k" else String.format("%.1fk", it) }
-        else -> "$hz"
+    fun apply() {
+        val eq = equalizer ?: return
+        runCatching {
+            eq.enabled = enabled.value
+            val list = levels.value
+            if (enabled.value && list.isNotEmpty()) {
+                val range = eq.bandLevelRange
+                for (i in list.indices) {
+                    val level = list[i].coerceIn(range[0].toInt(), range[1].toInt())
+                    eq.setBandLevel(i.toShort(), level.toShort())
+                }
+            }
+            val extra = EFFECTS[effect.value] ?: Effect(0, 0, 0, 0, 0, 0)
+            runCatching {
+                val b = bass ?: return@runCatching
+                b.enabled = enabled.value && extra.bass > 0
+                if (extra.bass > 0) b.setStrength(extra.bass.toShort())
+            }
+            runCatching {
+                val v = virtualizer ?: return@runCatching
+                v.enabled = enabled.value && extra.virtual > 0
+                if (extra.virtual > 0) v.setStrength(extra.virtual.toShort())
+            }
+            runCatching {
+                val r = reverb ?: return@runCatching
+                r.enabled = enabled.value && extra.reverb > 0
+                if (extra.reverb > 0) r.preset = extra.reverb.toShort()
+            }
+            runCatching {
+                val l = loudness ?: return@runCatching
+                l.enabled = enabled.value && preamp.value > 0
+                if (preamp.value > 0) l.setTargetGain(preamp.value * 100)
+            }
+        }
     }
 
+    private data class Effect(
+        val bass: Int,
+        val virtual: Int,
+        val reverb: Int,
+        val lowCut: Int,
+        val midBoost: Int,
+        val highCut: Int,
+    )
+
+    private val EFFECTS: Map<String, Effect> = mapOf(
+        "بدون" to Effect(0, 0, 0, 0, 0, 0),
+        "تحت الماء" to Effect(300, 0, PresetReverb.PRESET_SMALLROOM.toInt(), 300, 200, -900),
+        "تحت الماء الموجة" to Effect(400, 200, PresetReverb.PRESET_LARGEHALL.toInt(), 400, 300, -1200),
+        "لو-فاي" to Effect(500, 0, 0, 200, 400, -800),
+        "تليفون" to Effect(0, 0, 0, -1200, 700, -1100),
+        "صدى" to Effect(0, 0, PresetReverb.PRESET_LARGEHALL.toInt(), 0, 100, -200),
+        "كورس" to Effect(0, 900, PresetReverb.PRESET_MEDIUMROOM.toInt(), 0, 200, 0),
+        "ريفييرب" to Effect(0, 300, PresetReverb.PRESET_MEDIUMHALL.toInt(), 0, 0, -300),
+    )
+
+    /** Frequency curves per preset, in millibels, from low to high. */
+    private val PRESETS: Map<String, List<Int>> = mapOf(
+        "مسطح" to listOf(0, 0, 0, 0, 0),
+        "صوت" to listOf(-150, -50, 100, 300, 250),
+        "باص" to listOf(600, 400, 100, -50, -100),
+        "رقص" to listOf(500, 200, 0, 300, 400),
+        "إلكتروني" to listOf(400, 100, -100, 200, 500),
+        "هيب هوب" to listOf(550, 300, 50, 150, 200),
+        "جاز" to listOf(300, 150, 0, 200, 250),
+        "كلاسيكي" to listOf(350, 200, -50, 250, 300),
+        "صاخب" to listOf(500, 250, 0, 250, 400),
+        "مخصص" to listOf(0, 0, 0, 0, 0),
+    )
+
+    // ------------------------------------------------------------ spectrum
+
+    fun startSpectrum() {
+        if (visualizer != null || sessionId == 0) return
+        runCatching {
+            val v = Visualizer(sessionId)
+            v.captureSize = Visualizer.getCaptureSizeRange()[0]
+            v.setDataCaptureListener(
+                object : Visualizer.OnDataCaptureListener {
+                    override fun onWaveFormDataCapture(visualizer: Visualizer?, waveform: ByteArray?, samplingRate: Int) = Unit
+                    override fun onFftDataCapture(visualizer: Visualizer?, fft: ByteArray?, samplingRate: Int) {
+                        val data = fft ?: return
+                        val bars = 28
+                        val out = MutableList(bars) { 0f }
+                        val half = data.size / 2
+                        for (i in 1 until half) {
+                            val real = data[i * 2].toInt()
+                            val imag = data[i * 2 + 1].toInt()
+                            val magnitude = kotlin.math.sqrt((real * real + imag * imag).toFloat())
+                            val index = (i.toFloat() / half * bars).toInt().coerceIn(0, bars - 1)
+                            if (magnitude > out[index]) out[index] = magnitude
+                        }
+                        val peak = out.maxOrNull() ?: 1f
+                        spectrum.value = out.map { (it / if (peak > 0f) peak else 1f) }
+                    }
+                },
+                Visualizer.getMaxCaptureRate() / 2,
+                false,
+                true,
+            )
+            v.enabled = true
+            visualizer = v
+        }
+    }
+
+    fun stopSpectrum() {
+        runCatching { visualizer?.enabled = false }
+        runCatching { visualizer?.release() }
+        visualizer = null
+        spectrum.value = emptyList()
+    }
+
+    /** One line for a settings row. */
     fun describe(): String {
+        if (!enabled.value) return "متوقف"
         val parts = mutableListOf<String>()
-        if (preset.value != "مسطح") parts += preset.value
-        if (effect.value != "بدون") parts += effect.value
-        if (bassLevel.value > 0.01f) parts += "باص"
-        return if (parts.isEmpty()) "بدون" else parts.joinToString(" · ")
+        if (preset.value.isNotBlank() && preset.value != "مسطح") parts.add(preset.value)
+        if (effect.value.isNotBlank() && effect.value != "بدون") parts.add(effect.value)
+        if (preamp.value > 0) parts.add("رفع ${preamp.value}%")
+        return if (parts.isEmpty()) "مسطح" else parts.joinToString(" · ")
     }
 
-    fun clampLevel(level: Float): Float = max(-1f, min(1f, level))
+    fun release() {
+        stopSpectrum()
+        runCatching { equalizer?.release() }
+        runCatching { bass?.release() }
+        runCatching { virtualizer?.release() }
+        runCatching { reverb?.release() }
+        runCatching { loudness?.release() }
+        equalizer = null
+        bass = null
+        virtualizer = null
+        reverb = null
+        loudness = null
+        sessionId = 0
+    }
 }

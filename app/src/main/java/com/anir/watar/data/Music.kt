@@ -6,6 +6,7 @@ import org.schabi.newpipe.extractor.Image
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.StreamingService
+import org.schabi.newpipe.extractor.channel.ChannelInfo
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
 import org.schabi.newpipe.extractor.kiosk.KioskInfo
 import org.schabi.newpipe.extractor.localization.ContentCountry
@@ -23,9 +24,11 @@ object Music {
 
     private val service: StreamingService get() = ServiceList.YouTube
 
-    private const val SONGS = "music_songs"
-    private const val ARTISTS = "music_artists"
-    private const val ALBUMS = "music_albums"
+    const val SONGS = "music_songs"
+    const val VIDEOS = "music_videos"
+    const val ARTISTS = "music_artists"
+    const val ALBUMS = "music_albums"
+    const val PLAYLISTS = "music_playlists"
 
     fun configure(language: String = "ar", country: String = "EG") {
         runCatching {
@@ -40,35 +43,72 @@ object Music {
 
     // ------------------------------------------------------------------ search
 
-    suspend fun songs(query: String, limit: Int = 40): List<Track> = io {
+    private suspend fun items(query: String, filter: String, limit: Int): List<StreamInfoItem> = io {
         if (query.isBlank()) return@io emptyList()
-        val handler = service.searchQHFactory.fromQuery(query, listOf(SONGS), "")
-        val info = SearchInfo.getInfo(service, handler)
-        info.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull(::toTrack).take(limit)
+        runCatching {
+            val handler = service.searchQHFactory.fromQuery(query, listOf(filter), "")
+            val info = SearchInfo.getInfo(service, handler)
+            info.relatedItems.filterIsInstance<StreamInfoItem>().take(limit)
+        }.getOrDefault(emptyList())
     }
+
+    suspend fun songs(query: String, limit: Int = 40): List<Track> =
+        items(query, SONGS, limit).mapNotNull(::toTrack)
+
+    suspend fun videos(query: String, limit: Int = 20): List<Track> =
+        items(query, VIDEOS, limit).mapNotNull { toTrack(it)?.copy(video = true) }
 
     suspend fun artists(query: String, limit: Int = 12): List<ArtistRef> = io {
         if (query.isBlank()) return@io emptyList()
-        val handler = service.searchQHFactory.fromQuery(query, listOf(ARTISTS), "")
-        val info = SearchInfo.getInfo(service, handler)
-        info.relatedItems.filterIsInstance<ChannelInfoItem>().mapNotNull { item ->
-            val thumb = best(item.thumbnails) ?: return@mapNotNull null
-            ArtistRef(name = item.name.orEmpty(), id = item.url.orEmpty(), thumb = thumb)
-        }.filter { it.name.isNotBlank() }.take(limit)
+        runCatching {
+            val handler = service.searchQHFactory.fromQuery(query, listOf(ARTISTS), "")
+            val info = SearchInfo.getInfo(service, handler)
+            info.relatedItems.filterIsInstance<ChannelInfoItem>().mapNotNull { item ->
+                val name = item.name.orEmpty()
+                if (name.isBlank()) return@mapNotNull null
+                ArtistRef(
+                    name = name,
+                    id = item.url.orEmpty(),
+                    thumb = best(item.thumbnails).orEmpty(),
+                    subscribers = item.subscriberCount.toString().takeIf { it != "-1" }.orEmpty(),
+                )
+            }.take(limit)
+        }.getOrDefault(emptyList())
     }
 
-    suspend fun albums(query: String, limit: Int = 20): List<AlbumRef> = io {
+    private suspend fun albumItems(query: String, filter: String, limit: Int): List<AlbumRef> = io {
         if (query.isBlank()) return@io emptyList()
-        val handler = service.searchQHFactory.fromQuery(query, listOf(ALBUMS), "")
-        val info = SearchInfo.getInfo(service, handler)
-        info.relatedItems.filterIsInstance<PlaylistInfoItem>().mapNotNull { item ->
-            AlbumRef(
-                name = item.name.orEmpty(),
-                url = item.url.orEmpty(),
-                artist = item.uploaderName.orEmpty(),
-                thumb = best(item.thumbnails).orEmpty(),
-            )
-        }.filter { it.name.isNotBlank() && it.url.isNotBlank() }.take(limit)
+        runCatching {
+            val handler = service.searchQHFactory.fromQuery(query, listOf(filter), "")
+            val info = SearchInfo.getInfo(service, handler)
+            info.relatedItems.filterIsInstance<PlaylistInfoItem>().mapNotNull { item ->
+                val name = item.name.orEmpty()
+                val url = item.url.orEmpty()
+                if (name.isBlank() || url.isBlank()) return@mapNotNull null
+                AlbumRef(
+                    name = name,
+                    url = url,
+                    artist = item.uploaderName.orEmpty(),
+                    thumb = best(item.thumbnails).orEmpty(),
+                    trackCount = item.streamCount,
+                )
+            }.take(limit)
+        }.getOrDefault(emptyList())
+    }
+
+    suspend fun albums(query: String, limit: Int = 20): List<AlbumRef> = albumItems(query, ALBUMS, limit)
+
+    suspend fun playlists(query: String, limit: Int = 20): List<AlbumRef> = albumItems(query, PLAYLISTS, limit)
+
+    suspend fun searchAll(query: String): SearchResults = io {
+        if (query.isBlank()) return@io SearchResults()
+        SearchResults(
+            songs = songs(query, 24),
+            videos = videos(query, 12),
+            albums = albums(query, 10),
+            artists = artists(query, 6),
+            playlists = playlists(query, 10),
+        )
     }
 
     suspend fun suggestions(query: String): List<String> = io {
@@ -79,37 +119,70 @@ object Music {
     // ------------------------------------------------------------------- home
 
     suspend fun trending(): List<Track> = io {
-        val fromKiosk = try {
+        val fromKiosk = runCatching {
             val url = service.kioskList.getListLinkHandlerFactoryByType("trending_music")
                 .fromId("trending_music").url
             val info = KioskInfo.getInfo(service, url)
             info.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull(::toTrack)
-        } catch (error: Exception) {
-            emptyList()
-        }
+        }.getOrDefault(emptyList())
         if (fromKiosk.isNotEmpty()) fromKiosk else songs("أفضل الأغاني العربية 2026", 24)
     }
 
+    suspend fun row(query: String, limit: Int = 20): List<Track> = songs(query, limit)
+
     suspend fun related(track: Track): List<Track> = io {
         val query = track.artist.ifBlank { track.title }
-        try {
-            songs(query, 24).filter { it.id != track.id }
-        } catch (error: Exception) {
-            emptyList()
-        }
+        runCatching { songs(query, 24).filter { it.id != track.id } }.getOrDefault(emptyList())
+    }
+
+    suspend fun artistRadio(name: String): List<Track> = io {
+        runCatching { songs("$name ميكس", 30) }.getOrDefault(emptyList())
+    }
+
+    suspend fun podcasts(query: String, limit: Int = 12): List<Track> = io {
+        val base = if (query.isBlank()) "بودكاست" else "بودكاست $query"
+        runCatching {
+            items(base, VIDEOS, 40).mapNotNull(::toTrack).filter { it.durationSec >= 600 }.take(limit)
+        }.getOrDefault(emptyList())
     }
 
     // ------------------------------------------------------------------ album
 
     suspend fun albumTracks(album: AlbumRef): List<Track> = io {
-        val direct = try {
+        val direct = runCatching {
             val info = PlaylistInfo.getInfo(service, album.url)
             info.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull(::toTrack)
-        } catch (error: Exception) {
-            emptyList()
-        }
-        if (direct.isNotEmpty()) direct
-        else songs("${album.artist} ${album.name}".trim(), 30)
+        }.getOrDefault(emptyList())
+        if (direct.isNotEmpty()) direct else songs("${album.artist} ${album.name}".trim(), 30)
+    }
+
+    suspend fun playlistTracks(url: String): List<Track> = io {
+        runCatching {
+            val info = PlaylistInfo.getInfo(service, url)
+            info.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull(::toTrack)
+        }.getOrDefault(emptyList())
+    }
+
+    // ----------------------------------------------------------------- artist
+
+    suspend fun artistSongs(name: String, limit: Int = 30): List<Track> = songs(name, limit)
+
+    suspend fun artistAlbums(name: String, limit: Int = 12): List<AlbumRef> = albums(name, limit)
+
+    suspend fun artistInfo(name: String, channelUrl: String = ""): ArtistRef = io {
+        val fromSearch = artists(name, 1).firstOrNull()
+        if (channelUrl.isBlank()) return@io fromSearch ?: ArtistRef(name)
+        val channel = runCatching {
+            val info = ChannelInfo.getInfo(service, channelUrl)
+            ArtistRef(
+                name = info.name.orEmpty().ifBlank { name },
+                id = channelUrl,
+                thumb = best(info.avatars).orEmpty(),
+                subscribers = runCatching { info.subscriberCount.toString() }.getOrDefault(""),
+                description = runCatching { info.description.orEmpty() }.getOrDefault(""),
+            )
+        }.getOrNull()
+        channel ?: fromSearch ?: ArtistRef(name, channelUrl)
     }
 
     // ----------------------------------------------------------------- stream
@@ -119,45 +192,119 @@ object Music {
         val direct: String? = null,
         val mime: String? = null,
         val durationMs: Long = 0L,
+        val bitrate: Int = 0,
+        val qualityLabel: String = "",
+        val hasVideo: Boolean = false,
     )
 
-    suspend fun resolve(track: Track): AudioSource = io {
-        val info = try {
-            StreamInfo.getInfo(service, track.url)
-        } catch (error: Exception) {
+    /** Resolves a playable source. [high] picks the best audio bitrate, otherwise the lowest. */
+    suspend fun resolve(track: Track, high: Boolean = true, withVideo: Boolean = false): AudioSource = io {
+        val info = runCatching { StreamInfo.getInfo(service, track.url) }.getOrElse { error ->
             android.util.Log.e("Watar", "StreamInfo failed for ${track.id}", error)
             throw error
         }
-        val durationMs = (info.duration.coerceAtLeast(0L)) * 1000L
+        val durationMs = info.duration.coerceAtLeast(0L) * 1000L
+
+        if (withVideo) {
+            val muxed = info.videoStreams.filter {
+                it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && !it.content.isNullOrBlank()
+            }.maxByOrNull { it.resolution?.substringBefore('p')?.toIntOrNull() ?: 0 }
+            val url = muxed?.content
+            if (url != null) {
+                return@io AudioSource(
+                    direct = url,
+                    mime = muxed.format?.mimeType ?: "video/mp4",
+                    durationMs = durationMs,
+                    qualityLabel = "فيديو",
+                    hasVideo = true,
+                )
+            }
+        }
+
         val audio = info.audioStreams.filter {
             it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && !it.content.isNullOrBlank()
         }
-        val mapped = audio.mapNotNull(::toAudio)
-        android.util.Log.i("Watar", "audio streams=${audio.size} mapped=${mapped.size} muxed=${info.videoStreams.size}")
-        if (mapped.isNotEmpty()) {
-            val manifest = Dash.audio(durationMs / 1000L, mapped)
-            if (manifest != null) return@io AudioSource(dash = manifest, durationMs = durationMs)
-            val first = mapped.firstOrNull()
-            if (first != null) return@io AudioSource(direct = first.url, mime = first.mime, durationMs = durationMs)
+        val mapped = audio.mapNotNull(::toAudio).sortedBy { it.bitrate }
+        val ordered = if (high) mapped.reversed() else mapped
+
+        if (ordered.isNotEmpty()) {
+            val best = ordered.first()
+            val manifest = Dash.audio(durationMs / 1000L, ordered)
+            if (manifest != null) {
+                return@io AudioSource(
+                    dash = manifest,
+                    durationMs = durationMs,
+                    bitrate = best.bitrate,
+                    qualityLabel = qualityLabel(best.bitrate),
+                )
+            }
+            return@io AudioSource(
+                direct = best.url,
+                mime = best.mime,
+                durationMs = durationMs,
+                bitrate = best.bitrate,
+                qualityLabel = qualityLabel(best.bitrate),
+            )
         }
+
         val muxed = info.videoStreams.firstOrNull {
             it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && !it.content.isNullOrBlank()
         } ?: throw IllegalStateException("لا يوجد بث صوتي متاح لهذا المقطع")
-        AudioSource(direct = muxed.content, mime = muxed.format?.mimeType ?: "video/mp4", durationMs = durationMs)
+        AudioSource(
+            direct = muxed.content,
+            mime = muxed.format?.mimeType ?: "video/mp4",
+            durationMs = durationMs,
+            qualityLabel = "مدمج",
+            hasVideo = true,
+        )
+    }
+
+    /** A progressive audio URL for downloading, without DASH range tricks. */
+    suspend fun downloadUrl(track: Track): Pair<String, String>? = io {
+        val info = runCatching { StreamInfo.getInfo(service, track.url) }.getOrNull() ?: return@io null
+        val audio = info.audioStreams.filter {
+            !it.content.isNullOrBlank()
+        }.maxByOrNull { it.averageBitrate }
+        if (audio != null) {
+            return@io (audio.content ?: return@io null) to (audio.format?.mimeType ?: "audio/mp4")
+        }
+        val muxed = info.videoStreams.firstOrNull {
+            it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && !it.content.isNullOrBlank()
+        } ?: return@io null
+        (muxed.content ?: return@io null) to (muxed.format?.mimeType ?: "video/mp4")
+    }
+
+    private fun qualityLabel(bitrate: Int): String = when {
+        bitrate >= 200000 -> "عالي جدًا"
+        bitrate >= 120000 -> "عالي"
+        bitrate >= 70000 -> "متوسط"
+        else -> "موفر"
     }
 
     // ----------------------------------------------------------------- mapping
 
     private fun toTrack(item: StreamInfoItem): Track? {
         val id = idOf(item.url) ?: return null
+        val uploader = item.uploaderName.orEmpty()
         return Track(
             id = id,
             title = item.name.orEmpty(),
-            artist = item.uploaderName.orEmpty(),
+            artist = cleanArtist(uploader),
             thumb = best(item.thumbnails).orEmpty(),
             durationSec = item.duration.coerceAtLeast(0L),
             artistId = item.uploaderUrl.orEmpty(),
+            video = item.streamType == org.schabi.newpipe.extractor.stream.StreamType.VIDEO_STREAM,
         )
+    }
+
+    /** YouTube channel names carry suffixes that no artist page would show. */
+    fun cleanArtist(raw: String): String {
+        var name = raw
+        for (suffix in listOf(" - Topic", " - موضوع", "Topic", "VEVO", "Official", "official")) {
+            if (name.endsWith(suffix, ignoreCase = true)) name = name.dropLast(suffix.length).trim()
+        }
+        name = name.removeSuffix("-").trim()
+        return name.ifBlank { raw }
     }
 
     private fun toAudio(s: AudioStream): Dash.AudioTrack? {
@@ -190,6 +337,5 @@ object Music {
         return raw.substringAfterLast('/').takeIf { it.length in 6..20 }
     }
 
-    private fun best(images: List<Image>?): String? =
-        images?.maxByOrNull { it.height }?.url
+    private fun best(images: List<Image>?): String? = images?.maxByOrNull { it.height }?.url
 }

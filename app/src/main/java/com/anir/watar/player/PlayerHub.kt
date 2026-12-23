@@ -15,6 +15,7 @@ import androidx.media3.exoplayer.dash.DashMediaSource
 import androidx.media3.exoplayer.dash.manifest.DashManifestParser
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.session.MediaSession
+import com.anir.watar.data.Downloads
 import com.anir.watar.data.Library
 import com.anir.watar.data.Music
 import com.anir.watar.data.Net
@@ -45,18 +46,31 @@ object PlayerHub {
         val index: Int = 0,
         val queueSize: Int = 0,
         val radio: Boolean = false,
+        val quality: String = "",
+        val sleepAtMs: Long = 0L,
+        val sleepLabel: String = "",
+        val downloading: Boolean = false,
+        val offline: Boolean = false,
+        val video: Boolean = false,
     )
 
     val state = MutableStateFlow(Ui())
-    var queue: List<Track> = emptyList()
-        private set
+    val queueState = MutableStateFlow<List<Track>>(emptyList())
+    var queue: List<Track>
+        get() = queueState.value
+        private set(value) {
+            queueState.value = value
+            state.update { it.copy(queueSize = value.size) }
+        }
 
     private var exo: ExoPlayer? = null
     private var session: MediaSession? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var loadJob: Job? = null
+    private var sleepJob: Job? = null
     private var currentIndex = 0
     private var loadingMore = false
+    private var shuffledOrder: List<Int> = emptyList()
 
     val player: ExoPlayer? get() = exo
     val mediaSession: MediaSession? get() = session
@@ -98,6 +112,7 @@ object PlayerHub {
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                android.util.Log.e("Watar", "player error", error)
                 state.update { it.copy(buffering = false, error = "تعذر تشغيل هذا المقطع") }
             }
 
@@ -109,6 +124,12 @@ object PlayerHub {
         Eq.enabled.value = Prefs.eqEnabled
         Eq.preset.value = Prefs.eqPreset
         Eq.effect.value = Prefs.eqEffect
+        Eq.preamp.value = Prefs.eqPreamp
+        if (Prefs.eqLevels.isNotBlank()) {
+            Eq.levels.value = Prefs.eqLevels.split(',').mapNotNull { it.trim().toIntOrNull() }
+        }
+        state.update { it.copy(repeat = Prefs.repeat, shuffle = Prefs.shuffleOnStart) }
+        p.repeatMode = if (Prefs.repeat == 2) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
         tick()
     }
 
@@ -125,10 +146,11 @@ object PlayerHub {
     }
 
     fun play(tracks: List<Track>, startIndex: Int = 0) {
-        if (tracks.isEmpty()) return
-        queue = tracks
-        state.update { it.copy(queueSize = tracks.size, shuffle = it.shuffle) }
-        load(startIndex.coerceIn(0, tracks.lastIndex))
+        val list = Library.filterBlocked(tracks)
+        if (list.isEmpty()) return
+        queue = list
+        buildShuffleOrder()
+        load(startIndex.coerceIn(0, list.lastIndex))
     }
 
     fun playSingle(track: Track) = play(listOf(track), 0)
@@ -147,7 +169,7 @@ object PlayerHub {
                 positionMs = 0L,
                 durationMs = 0L,
                 index = 0,
-                queueSize = 1,
+                quality = "اختبار",
             )
         }
         runCatching {
@@ -165,11 +187,54 @@ object PlayerHub {
         }
     }
 
-    fun enqueueNext(tracks: List<Track>) {
+    // ------------------------------------------------------------- queue
+
+    fun enqueue(tracks: List<Track>) {
         if (tracks.isEmpty()) return
-        queue = queue + tracks
-        state.update { it.copy(queueSize = queue.size) }
+        val existing = queue.map { it.key }.toSet()
+        queue = queue + tracks.filterNot { it.key in existing }
+        buildShuffleOrder()
     }
+
+    fun playNext(tracks: List<Track>) {
+        if (tracks.isEmpty()) return
+        val list = queue.toMutableList()
+        val insert = (currentIndex + 1).coerceIn(0, list.size)
+        list.addAll(insert, tracks)
+        queue = list
+        buildShuffleOrder()
+    }
+
+    fun removeFromQueue(index: Int) {
+        if (index !in queue.indices) return
+        val list = queue.toMutableList()
+        list.removeAt(index)
+        queue = list
+        if (index < currentIndex) currentIndex -= 1
+        buildShuffleOrder()
+    }
+
+    fun moveInQueue(from: Int, to: Int) {
+        if (from !in queue.indices || to !in queue.indices) return
+        val list = queue.toMutableList()
+        val item = list.removeAt(from)
+        list.add(to, item)
+        queue = list
+        if (from == currentIndex) currentIndex = to else if (from < currentIndex && to >= currentIndex) currentIndex -= 1
+        else if (from > currentIndex && to <= currentIndex) currentIndex += 1
+    }
+
+    fun clearQueue() {
+        val current = state.value.track
+        queue = if (current != null) listOf(current) else emptyList()
+        currentIndex = 0
+    }
+
+    private fun buildShuffleOrder() {
+        shuffledOrder = queue.indices.shuffled()
+    }
+
+    // ---------------------------------------------------------- playback
 
     private fun load(index: Int, autoPlay: Boolean = true) {
         val list = queue
@@ -177,6 +242,7 @@ object PlayerHub {
         currentIndex = index
         val track = list[index]
         Library.addRecent(track)
+        Dj.announce(track.title, track.artist)
         state.update {
             it.copy(
                 track = track,
@@ -185,29 +251,69 @@ object PlayerHub {
                 positionMs = 0L,
                 durationMs = track.durationSec * 1000L,
                 index = index,
-                queueSize = list.size,
+                offline = Downloads.isDownloaded(track),
+                video = Prefs.canvas && track.video,
             )
         }
+        fadeOutAndSwap(track, autoPlay)
+    }
+
+    private fun fadeOutAndSwap(track: Track, autoPlay: Boolean) {
+        val p = exo ?: return
         loadJob?.cancel()
+        val fade = Prefs.fade
         loadJob = scope.launch {
-            val result = runCatching { Music.resolve(track) }
+            if (fade && p.isPlaying) {
+                val start = p.volume
+                for (step in 1..6) {
+                    p.volume = start * (1f - step / 6f)
+                    delay(45)
+                }
+            }
+            val local = Downloads.file(track)
+            if (local != null) {
+                runCatching {
+                    val item = MediaItem.Builder()
+                        .setMediaId(track.key)
+                        .setUri(Uri.fromFile(local))
+                        .setMediaMetadata(metadata(track))
+                        .build()
+                    p.setMediaSource(ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(item))
+                    p.prepare()
+                    if (autoPlay) p.play()
+                    p.volume = 1f
+                    state.update { it.copy(buffering = false, quality = "منزّل", offline = true) }
+                }.onFailure { error ->
+                    android.util.Log.e("Watar", "local playback failed", error)
+                    state.update { it.copy(buffering = false, error = "تعذر تشغيل الملف المنزّل") }
+                }
+                return@launch
+            }
+            val result = runCatching {
+                Music.resolve(
+                    track,
+                    high = Prefs.highQuality,
+                    withVideo = Prefs.canvas && track.video,
+                )
+            }
             val source = result.getOrNull()
             if (source == null) {
                 android.util.Log.e("Watar", "resolve failed for ${track.id}", result.exceptionOrNull())
                 state.update { it.copy(buffering = false, error = "تعذر تشغيل هذا المقطع، جرّب أغنية أخرى") }
                 return@launch
             }
-            android.util.Log.i("Watar", "resolved ${track.id} dash=" + (source.dash != null) + " direct=" + (source.direct != null))
-            val p = exo ?: return@launch
             runCatching {
                 val item = buildMediaItem(track, source)
                 p.setMediaSource(item.first, false)
                 p.prepare()
                 if (autoPlay) p.play()
+                p.volume = 1f
                 state.update {
                     it.copy(
                         buffering = false,
                         durationMs = if (source.durationMs > 0) source.durationMs else it.durationMs,
+                        quality = source.qualityLabel,
+                        video = source.hasVideo,
                     )
                 }
             }.onFailure { error ->
@@ -217,19 +323,20 @@ object PlayerHub {
         }
     }
 
+    private fun metadata(track: Track): MediaMetadata = MediaMetadata.Builder()
+        .setTitle(track.title)
+        .setArtist(track.artist)
+        .setAlbumTitle(track.album.ifBlank { track.artist })
+        .setArtworkUri(track.thumb.takeIf { it.isNotBlank() }?.let(Uri::parse))
+        .build()
+
     private fun buildMediaItem(
         track: Track,
         source: Music.AudioSource,
     ): Pair<androidx.media3.exoplayer.source.MediaSource, MediaItem> {
-        val metadata = MediaMetadata.Builder()
-            .setTitle(track.title)
-            .setArtist(track.artist)
-            .setAlbumTitle(track.artist)
-            .setArtworkUri(track.thumb.takeIf { it.isNotBlank() }?.let(Uri::parse))
-            .build()
         val base = MediaItem.Builder()
             .setMediaId(track.id)
-            .setMediaMetadata(metadata)
+            .setMediaMetadata(metadata(track))
 
         val dash = source.dash
         if (dash != null) {
@@ -274,12 +381,51 @@ object PlayerHub {
 
     fun setShuffle(value: Boolean) {
         state.update { it.copy(shuffle = value) }
+        buildShuffleOrder()
     }
 
     fun setRepeat(mode: Int) {
         state.update { it.copy(repeat = mode) }
+        Prefs.repeat = mode
         exo?.repeatMode = if (mode == 2) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
     }
+
+    // ------------------------------------------------------- sleep timer
+
+    fun setSleepTimer(minutes: Int) {
+        sleepJob?.cancel()
+        if (minutes <= 0) {
+            state.update { it.copy(sleepAtMs = 0L, sleepLabel = "") }
+            return
+        }
+        val until = System.currentTimeMillis() + minutes * 60_000L
+        state.update { it.copy(sleepAtMs = until, sleepLabel = "$minutes دقيقة") }
+        sleepJob = scope.launch {
+            delay(minutes * 60_000L)
+            exo?.pause()
+            state.update { it.copy(sleepAtMs = 0L, sleepLabel = "") }
+        }
+    }
+
+    fun setSleepAtTrackEnd() {
+        sleepJob?.cancel()
+        state.update { it.copy(sleepLabel = "نهاية المقطع") }
+        scope.launch {
+            val duration = state.value.durationMs
+            val position = exo?.currentPosition ?: 0L
+            val remaining = (duration - position).coerceAtLeast(0L)
+            delay(remaining)
+            exo?.pause()
+            state.update { it.copy(sleepLabel = "") }
+        }
+    }
+
+    fun clearSleepTimer() {
+        sleepJob?.cancel()
+        state.update { it.copy(sleepAtMs = 0L, sleepLabel = "") }
+    }
+
+    // --------------------------------------------------------- advancing
 
     private fun advance(auto: Boolean) {
         val list = queue
@@ -289,9 +435,10 @@ object PlayerHub {
             return
         }
         if (state.value.shuffle && list.size > 1) {
-            var next = currentIndex
-            while (next == currentIndex) next = list.indices.random()
-            load(next)
+            val order = shuffledOrder.ifEmpty { list.indices.toList() }
+            val position = order.indexOf(currentIndex)
+            val nextIndex = order.getOrNull(position + 1) ?: order.first()
+            load(nextIndex)
             return
         }
         if (currentIndex + 1 < list.size) {
@@ -313,8 +460,10 @@ object PlayerHub {
                     exo?.pause()
                     state.update { it.copy(radio = false) }
                 } else {
-                    queue = queue + more
-                    state.update { it.copy(queueSize = queue.size, radio = false) }
+                    val existing = queue.map { it.key }.toSet()
+                    queue = queue + more.filterNot { it.key in existing }
+                    buildShuffleOrder()
+                    state.update { it.copy(radio = false) }
                     load(currentIndex + 1)
                 }
             }
@@ -327,6 +476,7 @@ object PlayerHub {
     fun stop() {
         exo?.pause()
         exo?.clearMediaItems()
+        Dj.stop()
         state.value = Ui()
         queue = emptyList()
         currentIndex = 0

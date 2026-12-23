@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish this build as a GitHub release
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -62,27 +67,31 @@ jobs:
 
       - name: Collect APK
         run: |
+          set -euo pipefail
+          VERSION=$(grep -m1 'versionName' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           mkdir -p apk
-          cp app/build/outputs/apk/release/app-release.apk apk/watar-1.0.1.apk
+          cp app/build/outputs/apk/release/app-release.apk "apk/watar-$VERSION.apk"
           ls -lh apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: watar-apk
-          path: apk/watar-1.0.1.apk
+          path: apk/*.apk
           if-no-files-found: error
 
       - name: Publish release
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' && inputs.publish == true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v1.0.1"
+          set -euo pipefail
+          TAG="v$VERSION"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" apk/watar-1.0.1.apk --clobber
-          else
-            gh release create "$TAG" apk/watar-1.0.1.apk --title "وتر 1.0.1" --notes "أول إصدار من تطبيق وتر: مشغل موسيقى بواجهة زجاجية، بحث وتشغيل من يوتيوب ميوزيك، صفحة فنان وألبوم، معادل ومؤثرات، مكتبة ومفضلة وقوائم."
+            echo "::error::release $TAG already exists; bump versionName instead of overwriting an asset"
+            exit 1
           fi
+          gh release create "$TAG" "apk/watar-$VERSION.apk" --title "وتر $VERSION" --notes-file RELEASE_NOTES.md
 
   smoke:
     needs: build
