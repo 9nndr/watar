@@ -1,5 +1,9 @@
 package com.anir.watar.data
 
+import com.anir.watar.ui.i18n.fmtMix
+import com.anir.watar.ui.i18n.fmtNearestAbove
+import com.anir.watar.ui.i18n.fmtNearestBelow
+import com.anir.watar.ui.i18n.fmtPodcast
 import com.anir.watar.ui.i18n.t
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -140,11 +144,11 @@ object Music {
     }
 
     suspend fun artistRadio(name: String): List<Track> = io {
-        runCatching { songs("$name ميكس", 30) }.getOrDefault(emptyList())
+        runCatching { songs(fmtMix(name), 30) }.getOrDefault(emptyList())
     }
 
     suspend fun podcasts(query: String, limit: Int = 12): List<Track> = io {
-        val base = if (query.isBlank()) t("بودكاست") else "بودكاست $query"
+        val base = if (query.isBlank()) t("بودكاست") else fmtPodcast(query)
         runCatching {
             items(base, VIDEOS, 40).mapNotNull(::toTrack).filter { it.durationSec >= 600 }.take(limit)
         }.getOrDefault(emptyList())
@@ -272,8 +276,8 @@ object Music {
         val note = when {
             targetKbps <= 0 || chosen == null -> ""
             actualKbps == targetKbps -> ""
-            actualKbps < targetKbps -> "المتاح لهذا المقطع حتى $actualKbps kbps، شغّلنا الأقرب"
-            else -> "المتاح لهذا المقطع يبدأ من $actualKbps kbps، شغّلنا الأقرب"
+            actualKbps < targetKbps -> fmtNearestBelow(actualKbps)
+            else -> fmtNearestAbove(actualKbps)
         }
 
         if (mapped.isNotEmpty() && chosen != null) {
