@@ -20,8 +20,8 @@ android {
         applicationId = "com.anir.watar"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "2.2.0"
+        versionCode = 13
+        versionName = "2.3.0"
         vectorDrawables { useSupportLibrary = true }
         buildConfigField(
             "String",
@@ -110,5 +110,4 @@ dependencies {
     implementation(libs.newpipe.extractor)
     implementation(libs.androidx.webkit)
     implementation(libs.rxjava.android)
-    implementation(libs.rxandroid)
 }
