@@ -1,5 +1,9 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.fmtPlaylistCount
+import com.anir.watar.ui.i18n.fmtFavorites
+import com.anir.watar.ui.i18n.fmtSongs
+import com.anir.watar.ui.i18n.fmtUsedMb
 import com.anir.watar.ui.i18n.t
 import android.Manifest
 import android.os.Build
@@ -235,7 +239,7 @@ fun LibraryScreen(
                                 ArtCard(
                                     thumb = playlist.cover.ifBlank { playlist.tracks.firstOrNull()?.thumb.orEmpty() },
                                     title = playlist.name,
-                                    subtitle = "${playlist.tracks.size} أغنية",
+                                    subtitle = fmtSongs(playlist.tracks.size),
                                     size = 140.dp,
                                     onClick = { onPlaylist(playlist.id) },
                                 )
@@ -260,7 +264,7 @@ fun LibraryScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                "${list.size} أغنية في المفضلة",
+                                fmtFavorites(list.size),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = Palette.text,
                             )
@@ -344,7 +348,7 @@ fun LibraryScreen(
                 } else {
                     item {
                         Text(
-                            "محتل ${downloads.sumOf { it.bytes } / (1024 * 1024)} م.ب",
+                            fmtUsedMb(downloads.sumOf { it.bytes } / (1024 * 1024)),
                             style = MaterialTheme.typography.labelLarge,
                             color = Palette.textDim,
                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
@@ -523,7 +527,7 @@ private fun PlaylistRow(playlist: Playlist, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(playlist.name, style = MaterialTheme.typography.titleMedium, color = Palette.text, maxLines = 1)
             Text(
-                "${playlist.tracks.size} أغنية",
+                fmtSongs(playlist.tracks.size),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Palette.textDim,
             )
@@ -547,7 +551,7 @@ private fun FolderRow(folder: Folder, count: Int, onClick: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(folder.name, style = MaterialTheme.typography.titleMedium, color = Palette.text)
-            Text("$count قائمة", style = MaterialTheme.typography.bodyMedium, color = Palette.textDim)
+            Text(fmtPlaylistCount(count), style = MaterialTheme.typography.bodyMedium, color = Palette.textDim)
         }
     }
 }
