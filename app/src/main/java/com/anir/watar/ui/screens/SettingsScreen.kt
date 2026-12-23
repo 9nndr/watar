@@ -75,6 +75,7 @@ fun SettingsScreen(
     var updateInfo by remember { mutableStateOf<Update.Info?>(null) }
     var checking by remember { mutableStateOf(false) }
     var upToDate by remember { mutableStateOf(false) }
+    var updateError by remember { mutableStateOf(false) }
     var downloadPercent by remember { mutableStateOf(-1) }
     var readyFile by remember { mutableStateOf<java.io.File?>(null) }
 
@@ -195,41 +196,27 @@ fun SettingsScreen(
         NavRow(
             Icons.Rounded.Refresh,
             if (checking) "جارٍ التحقق…" else "التحقق من التحديث",
-            if (upToDate) "أنت على أحدث إصدار" else "من GitHub Releases",
+            when {
+                upToDate -> "أنت على أحدث إصدار"
+                updateError -> "تعذر الاتصال، جرّب مرة أخرى"
+                else -> "من GitHub Releases"
+            },
         ) {
             if (!checking) {
                 checking = true
                 upToDate = false
+                updateError = false
                 scope.launch {
                     val info = Update.check()
                     checking = false
-                    if (info != null && Update.isNewer(info.version, BuildConfig.VERSION_NAME)) {
-                        updateInfo = info
-                    } else {
-                        upToDate = true
+                    when {
+                        info == null -> updateError = true
+                        Update.isNewer(info.version, BuildConfig.VERSION_NAME) -> updateInfo = info
+                        else -> upToDate = true
                     }
                 }
             }
         }
-        NavRow(Icons.Rounded.Info, "معلومات التصحيح", "نسخ تفاصيل التشخيص") {
-            val text = buildString {
-                appendLine("وتر ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-                appendLine("أندرويد ${android.os.Build.VERSION.RELEASE} (${android.os.Build.VERSION.SDK_INT})")
-                appendLine("الجهاز ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
-                appendLine("المعادل ${if (Eq.available.value) "متاح" else "غير متاح"} · ${Eq.bands.value.size} حزمة")
-                appendLine("المفضلة ${Library.favorites.value.size} · القوائم ${Library.playlists.value.size}")
-                append("التنزيلات ${Library.downloads.value.size}")
-            }
-            val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            manager.setPrimaryClip(ClipData.newPlainText("watar", text))
-        }
-        NavRow(Icons.Rounded.Info, "الترخيص", "مشروع شخصي، NewPipeExtractor GPLv3", onClick = {})
-        Text(
-            "وتر تطبيق شخصي لصاحبه. الصوت يُقرأ من يوتيوب ميوزيك عبر NewPipeExtractor، والكلمات من LRCLIB.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = Palette.textFaint,
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
-        )
         Spacer(Modifier.height(20.dp))
     }
 
