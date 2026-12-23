@@ -30,6 +30,18 @@ shot 00-player
 adb shell dumpsys media_session | grep -E "state=PlaybackState|metadata|description=" | head -14 > out/playback_state.txt
 adb logcat -d -v brief | grep -E "Watar|ExoPlayerImpl|AudioTrack" | tail -30 >> out/playback_state.txt
 
+# 1b) real YouTube proof: search, resolve with po_token, fetch the first bytes
+probe() {
+  adb shell am force-stop com.anir.watar
+  sleep 2
+  adb shell am start -n com.anir.watar/.MainActivity --es watar_debug_probe "$1"
+  sleep 30
+}
+probe "عمرو دياب تملي معاك"
+probe "Amr Diab album"
+probe "بودكاست"
+adb logcat -d -v brief | grep -E "WatarProof" | tail -40 > out/proof.txt
+
 # 2) every screen, one launch each
 open 01-home home 24
 open 02-search search 16

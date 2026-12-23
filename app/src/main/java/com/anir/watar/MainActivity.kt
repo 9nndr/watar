@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
         if (debugScreen != null) com.anir.watar.data.Prefs.debugScreen = debugScreen
         com.anir.watar.ui.DebugNav.set(debugScreen ?: com.anir.watar.data.Prefs.debugScreen.takeIf { it.isNotBlank() })
         handleDebugAudio(intent)
+        handleDebugProbe(intent)
         setContent { WatarApp() }
     }
 
@@ -45,6 +46,59 @@ class MainActivity : ComponentActivity() {
         if (debugScreen != null) com.anir.watar.data.Prefs.debugScreen = debugScreen
         com.anir.watar.ui.DebugNav.set(debugScreen ?: com.anir.watar.data.Prefs.debugScreen.takeIf { it.isNotBlank() })
         handleDebugAudio(intent)
+        handleDebugProbe(intent)
+    }
+
+
+    /**
+     * CI proof of real playback: search, resolve through the extractor (po_token included),
+     * then fetch the first bytes of the audio stream so the log shows the HTTP code the
+     * player would get. Run with: am start ... --es watar_debug_probe "<query>"
+     */
+    private fun handleDebugProbe(intent: Intent?) {
+        val query = intent?.getStringExtra("watar_debug_probe") ?: return
+        lifecycleScope.launch {
+            val tag = "WatarProof"
+            try {
+                val found = com.anir.watar.data.Music.songs(query, 3)
+                android.util.Log.i(tag, "query=$query found=${found.size}")
+                val track = found.firstOrNull()
+                if (track == null) {
+                    android.util.Log.e(tag, "no track for query=$query")
+                    return@launch
+                }
+                android.util.Log.i(tag, "track=${track.title} id=${track.id} url=${track.url}")
+                val source = com.anir.watar.data.Music.resolve(
+                    track,
+                    com.anir.watar.data.Prefs.qualityKbps,
+                    false,
+                )
+                val direct = source.direct
+                if (direct.isNullOrBlank()) {
+                    android.util.Log.e(tag, "no direct url for ${track.id} note=${source.note}")
+                    return@launch
+                }
+                val pot = direct.contains("pot=")
+                android.util.Log.i(
+                    tag,
+                    "resolved mime=${source.mime} kbps=${source.bitrate / 1000} pot=$pot host=${android.net.Uri.parse(direct).host}",
+                )
+                val request = okhttp3.Request.Builder()
+                    .url(direct)
+                    .header("User-Agent", com.anir.watar.data.Net.UA)
+                    .header("Range", "bytes=0-4095")
+                    .build()
+                com.anir.watar.data.Net.client.newCall(request).execute().use { response ->
+                    val bytes = response.body.bytes()
+                    android.util.Log.i(
+                        tag,
+                        "http=${response.code} type=${response.header("Content-Type")} bytes=${bytes.size} pot=$pot",
+                    )
+                }
+            } catch (t: Throwable) {
+                android.util.Log.e(tag, "probe failed: ${t.message}", t)
+            }
+        }
     }
 
     /** Hardware and headset keys, the phone counterpart of Rustify's keyboard shortcuts. */
