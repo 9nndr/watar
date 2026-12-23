@@ -83,3 +83,9 @@ open 11-spotify spotify 16
 adb shell uiautomator dump /sdcard/uis.xml >/dev/null 2>&1
 adb pull /sdcard/uis.xml out/ui-spotify.xml >/dev/null 2>&1
 grep -o 'text="[^"]*"' out/ui-spotify.xml | sed 's/text="//;s/"$//' | grep -v '^$' > out/spotify.txt || true
+
+# 5) Spotify sign-in: tapping the button must open Spotify's authorize page
+python3 ci/tap.py out/ui-spotify.xml "تسجيل الدخول" || true
+sleep 10
+adb shell dumpsys activity activities 2>/dev/null | grep -E "mResumedActivity|dat=" | head -6 > out/spotify-auth.txt
+adb exec-out screencap -p > out/12-spotify-auth.png
