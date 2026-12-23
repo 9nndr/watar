@@ -108,4 +108,8 @@ dependencies {
     implementation(libs.serialization.json)
     implementation(libs.coroutines.android)
     implementation(libs.newpipe.extractor)
+    implementation(libs.androidx.webkit)
+    implementation(libs.rxjava.android)
+    implementation(libs.okio)
+    implementation(libs.nanojson)
 }

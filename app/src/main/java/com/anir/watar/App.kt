@@ -12,6 +12,7 @@ import com.anir.watar.player.PlayerHub
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        instance = this
         Prefs.init(this)
         SpotifyAuth.init(this)
         Library.init(this)
@@ -19,5 +20,10 @@ class App : Application() {
         Net.init()
         Music.configure()
         PlayerHub.ensure(this)
+    }
+
+    companion object {
+        lateinit var instance: App
+            private set
     }
 }
