@@ -84,6 +84,7 @@ fun LibraryScreen(
     onMore: (Track) -> Unit,
     onPlaylist: (String) -> Unit,
     onFiles: () -> Unit,
+    onArtist: (String) -> Unit = {},
 ) {
     val accent = LocalAccent.current
     val scope = rememberCoroutineScope()
@@ -398,7 +399,7 @@ fun LibraryScreen(
                 } else {
                     items(follows) { name ->
                         Row(
-                            Modifier.fillMaxWidth().clickable { }.padding(horizontal = 16.dp, vertical = 10.dp),
+                            Modifier.fillMaxWidth().clickable { onArtist(name) }.padding(horizontal = 16.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Box(Modifier.size(44.dp).glass(radius = 22.dp), contentAlignment = Alignment.Center) {

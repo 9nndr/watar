@@ -205,12 +205,14 @@ fun WatarApp() {
                             onMore = { sheetTrack = it },
                             onPlaylist = { push(Route.Playlist(it)) },
                             onFiles = { push(Route.Podcast("")) },
+                            onArtist = { push(Route.Artist(it)) },
                         )
                         is Route.Profile -> ProfileScreen(
                             onSettings = { push(Route.Settings) },
                             onEqualizer = { push(Route.Equalizer) },
                             onDj = { push(Route.Dj) },
                             onSpotify = { push(Route.Spotify) },
+                            onHistory = { push(Route.Library) },
                             onPlaylist = { push(Route.Playlist(it)) },
                             onPlay = { tracks, index -> play(tracks, index) },
                         )

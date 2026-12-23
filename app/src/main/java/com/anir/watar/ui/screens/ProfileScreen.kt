@@ -50,6 +50,7 @@ fun ProfileScreen(
     onEqualizer: () -> Unit,
     onDj: () -> Unit,
     onSpotify: () -> Unit,
+    onHistory: () -> Unit,
     onPlaylist: (String) -> Unit,
     onPlay: (List<Track>, Int) -> Unit,
 ) {
@@ -110,7 +111,7 @@ fun ProfileScreen(
                     com.anir.watar.data.SpotifyAuth.session.value?.account?.ifBlank { "متصل" } ?: "غير متصل",
                     onSpotify,
                 )
-                ProfileRow(Icons.Rounded.History, "السجل", "${history.size} مقطع", {})
+                ProfileRow(Icons.Rounded.History, "السجل", "${history.size} مقطع", onHistory)
                 ProfileRow(Icons.Rounded.Favorite, "المفضلة", "${favorites.size} أغنية") {
                     if (favorites.isNotEmpty()) onPlay(favorites, 0)
                 }

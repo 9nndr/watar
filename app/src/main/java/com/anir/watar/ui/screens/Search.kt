@@ -210,7 +210,14 @@ fun SearchScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     listOf("عربي", "راب", "كلاسيكيات", "مهرجانات", "أجنبي", "بودكاست").forEach { term ->
-                        Chip(term, false) { query = term; onPodcasts(term) }
+                        Chip(term, false) {
+                            if (term == "بودكاست") {
+                                onPodcasts("")
+                            } else {
+                                query = term
+                                trigger = trigger + 1
+                            }
+                        }
                     }
                 }
             }
