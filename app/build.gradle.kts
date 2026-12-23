@@ -23,6 +23,11 @@ android {
         versionCode = 7
         versionName = "2.0.4"
         vectorDrawables { useSupportLibrary = true }
+        buildConfigField(
+            "String",
+            "SPOTIFY_CLIENT_ID",
+            "\"${System.getenv("SPOTIFY_CLIENT_ID") ?: ""}\"",
+        )
     }
 
     signingConfigs {

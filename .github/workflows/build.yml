@@ -56,6 +56,8 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Assemble release
+        env:
+          SPOTIFY_CLIENT_ID: ${{ secrets.SPOTIFY_CLIENT_ID }}
         run: gradle :app:assembleRelease --stacktrace --no-daemon
 
       - name: Verify signature
