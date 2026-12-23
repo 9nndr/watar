@@ -218,6 +218,14 @@ fun PlayerScreen(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.clickable { },
                 )
+                if (state.buffering && state.error == null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "جارٍ تجهيز الصوت…",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Palette.textDim,
+                    )
+                }
                 if (state.error != null) {
                     Spacer(Modifier.height(6.dp))
                     Text(state.error ?: "", style = MaterialTheme.typography.bodyMedium, color = Palette.danger)

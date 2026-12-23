@@ -73,6 +73,10 @@ object PlayerHub {
     private var currentIndex = 0
     private var loadingMore = false
     private var shuffledOrder: List<Int> = emptyList()
+    private val resolved = LinkedHashMap<String, Music.AudioSource>()
+
+    private fun cacheKey(track: Track): String =
+        "${track.key}|${Prefs.qualityKbps}|${Prefs.canvas && track.video}"
 
     val player: ExoPlayer? get() = exo
     val mediaSession: MediaSession? get() = session
@@ -290,8 +294,9 @@ object PlayerHub {
                 }
                 return@launch
             }
+            val key = cacheKey(track)
             val result = runCatching {
-                Music.resolve(
+                resolved.remove(key) ?: Music.resolve(
                     track,
                     targetKbps = Prefs.qualityKbps,
                     withVideo = Prefs.canvas && track.video,
@@ -319,6 +324,8 @@ object PlayerHub {
                         video = source.hasVideo,
                     )
                 }
+                prefetchNext()
+                keepRadioAhead()
             }.onFailure { error ->
                 android.util.Log.e("Watar", "playback setup failed for ${track.id}", error)
                 state.update { s -> s.copy(buffering = false, error = "تعذر تشغيل هذا المقطع") }
@@ -354,6 +361,44 @@ object PlayerHub {
         val item = base.setUri(direct).build()
         val mediaSource = ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(item)
         return mediaSource to item
+    }
+
+    /** Resolves the next song while this one plays, so advancing does not wait on the network. */
+    private fun prefetchNext() {
+        val next = queue.getOrNull(currentIndex + 1) ?: return
+        if (Downloads.isDownloaded(next)) return
+        val key = cacheKey(next)
+        if (resolved.containsKey(key)) return
+        scope.launch {
+            runCatching {
+                Music.resolve(next, targetKbps = Prefs.qualityKbps, withVideo = Prefs.canvas && next.video)
+            }.getOrNull()?.let { source ->
+                if (resolved.size > 6) resolved.clear()
+                resolved[key] = source
+            }
+        }
+    }
+
+    /** Infinite radio: tops the queue up while two songs are still waiting, so playback never stops. */
+    private fun keepRadioAhead() {
+        if (!Prefs.autoRadio || loadingMore) return
+        val remaining = queue.size - currentIndex - 1
+        if (remaining > 2) return
+        val seed = queue.lastOrNull() ?: return
+        loadingMore = true
+        scope.launch {
+            val more = runCatching { Music.related(seed) }.getOrDefault(emptyList())
+            loadingMore = false
+            if (more.isNotEmpty()) {
+                val existing = queue.map { it.key }.toSet()
+                val fresh = more.filterNot { it.key in existing }
+                if (fresh.isNotEmpty()) {
+                    queue = queue + fresh
+                    buildShuffleOrder()
+                    prefetchNext()
+                }
+            }
+        }
     }
 
     fun toggle() {
