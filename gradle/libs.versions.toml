@@ -15,7 +15,6 @@ desugar = "2.1.5"
 webkit = "1.14.0"
 rxjava = "3.1.10"
 okio = "3.9.1"
-nanojson = "1.9"
 
 [libraries]
 androidx-core = { module = "androidx.core:core-ktx", version.ref = "core" }
@@ -44,7 +43,6 @@ desugar = { module = "com.android.tools:desugar_jdk_libs_nio", version.ref = "de
 androidx-webkit = { module = "androidx.webkit:webkit", version.ref = "webkit" }
 rxjava-android = { module = "io.reactivex.rxjava3:rxjava", version.ref = "rxjava" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
-nanojson = { module = "com.grack:nanojson", version.ref = "nanojson" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
