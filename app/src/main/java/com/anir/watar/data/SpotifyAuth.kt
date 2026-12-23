@@ -71,6 +71,13 @@ object SpotifyAuth {
             .appendQueryParameter("state", stateValue)
             .appendQueryParameter("scope", SCOPES)
             .build()
+        android.util.Log.i(
+            "WatarSpotify",
+            "authorize host=" + url.host + " path=" + url.path + " client_id=" + clientId() +
+                " redirect=" + url.getQueryParameter("redirect_uri") +
+                " method=" + url.getQueryParameter("code_challenge_method") +
+                " challenge_len=" + (url.getQueryParameter("code_challenge")?.length ?: 0),
+        )
         val intent = Intent(Intent.ACTION_VIEW, url).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return runCatching {
             context.startActivity(intent)
