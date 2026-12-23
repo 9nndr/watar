@@ -72,6 +72,7 @@ object PlayerHub {
     private var sleepJob: Job? = null
     private var currentIndex = 0
     private var loadingMore = false
+    private var retriedFresh = false
     private var shuffledOrder: List<Int> = emptyList()
     private val resolved = LinkedHashMap<String, Music.AudioSource>()
 
@@ -119,7 +120,25 @@ object PlayerHub {
 
             override fun onPlayerError(error: PlaybackException) {
                 android.util.Log.e("Watar", "player error", error)
-                state.update { it.copy(buffering = false, error = "تعذر تشغيل هذا المقطع") }
+                val http = (error.cause as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.responseCode
+                if ((http == 403 || http == 410) && !retriedFresh) {
+                    retriedFresh = true
+                    resolved.clear()
+                    state.update { it.copy(buffering = true, error = null, qualityNote = "رابط البث انتهى، بنجيبه من جديد") }
+                    load(currentIndex, autoPlay = true)
+                    return
+                }
+                state.update {
+                    it.copy(
+                        buffering = false,
+                        error = when (http) {
+                            403, 410 -> "يوتيوب رفض رابط البث (403). المصدر محتاج توكن تشغيل، مش مشكلة في المقطع."
+                            404 -> "المقطع مش موجود على المصدر"
+                            null -> "تعذر تشغيل هذا المقطع"
+                            else -> "تعذر تشغيل هذا المقطع (خطأ $http)"
+                        },
+                    )
+                }
             }
 
             override fun onAudioSessionIdChanged(audioSessionId: Int) {
@@ -246,6 +265,7 @@ object PlayerHub {
         val list = queue
         if (index !in list.indices) return
         currentIndex = index
+        retriedFresh = false
         val track = list[index]
         Library.addRecent(track)
         state.update {
