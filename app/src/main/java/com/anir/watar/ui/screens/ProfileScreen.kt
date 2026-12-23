@@ -1,5 +1,8 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.fmtSongs
+import com.anir.watar.ui.i18n.fmtStorage
+import com.anir.watar.ui.i18n.fmtTracks
 import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -112,8 +115,8 @@ fun ProfileScreen(
                     com.anir.watar.data.SpotifyAuth.session.value?.account?.ifBlank { t("متصل") } ?: t("غير متصل"),
                     onSpotify,
                 )
-                ProfileRow(Icons.Rounded.History, t("السجل"), "${history.size} مقطع", onHistory)
-                ProfileRow(Icons.Rounded.Favorite, t("المفضلة"), "${favorites.size} أغنية") {
+                ProfileRow(Icons.Rounded.History, t("السجل"), fmtTracks(history.size), onHistory)
+                ProfileRow(Icons.Rounded.Favorite, t("المفضلة"), fmtSongs(favorites.size)) {
                     if (favorites.isNotEmpty()) onPlay(favorites, 0)
                 }
             }
@@ -148,7 +151,7 @@ fun ProfileScreen(
                         ArtCard(
                             thumb = playlist.cover.ifBlank { playlist.tracks.firstOrNull()?.thumb.orEmpty() },
                             title = playlist.name,
-                            subtitle = "${playlist.tracks.size} أغنية",
+                            subtitle = fmtSongs(playlist.tracks.size),
                             size = 136.dp,
                             onClick = { onPlaylist(playlist.id) },
                         )
@@ -164,7 +167,7 @@ fun ProfileScreen(
                 Text(t("مساحة التخزين"), style = MaterialTheme.typography.titleMedium, color = Palette.text)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "التنزيلات ${Downloads.totalBytes() / (1024 * 1024)} م.ب · الكاش ${Downloads.cacheBytes() / (1024 * 1024)} م.ب",
+                    fmtStorage(Downloads.totalBytes() / (1024 * 1024), Downloads.cacheBytes() / (1024 * 1024)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Palette.textDim,
                 )
