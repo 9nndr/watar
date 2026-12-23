@@ -1,5 +1,7 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.fmtFollowers
+import com.anir.watar.ui.i18n.fmtSongs
 import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -113,7 +115,7 @@ fun AlbumScreen(
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    LabelPill(if (tracks.isNotEmpty()) "${tracks.size} أغنية" else t("ألبوم"))
+                    LabelPill(if (tracks.isNotEmpty()) fmtSongs(tracks.size) else t("ألبوم"))
                     Spacer(Modifier.width(8.dp))
                     LabelPill("${formatDuration(tracks.sumOf { it.durationSec })}")
                 }
@@ -206,7 +208,7 @@ fun ArtistScreen(
                 Text(name, style = MaterialTheme.typography.headlineMedium, color = Palette.text, textAlign = TextAlign.Center)
                 if (info.subscribers.isNotBlank()) {
                     Text(
-                        "${info.subscribers} متابع على يوتيوب",
+                        fmtFollowers(info.subscribers),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Palette.textDim,
                     )
