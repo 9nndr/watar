@@ -4,6 +4,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.schabi.newpipe.extractor.Image
 import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.exceptions.AgeRestrictedContentException
+import org.schabi.newpipe.extractor.exceptions.GeographicRestrictionException
+import org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException
 import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.StreamingService
 import org.schabi.newpipe.extractor.channel.ChannelInfo
@@ -202,12 +205,41 @@ object Music {
     /** The ladder the setting offers, in kbps. */
     val LADDER = listOf(48, 64, 96, 128, 160, 192, 256, 320)
 
+    /** A refusal from the source itself, with text the player shows as-is. */
+    class BlockedException(message: String) : Exception(message)
+
+    /**
+     * Asks the extractor for the stream, retrying once. YouTube answers some networks with
+     * "Sign in to confirm that you're not a bot" or a region/age refusal; those are not broken
+     * tracks, so they get their own message instead of the generic failure.
+     */
+    private fun fetchInfo(track: Track): StreamInfo {
+        var last: Throwable? = null
+        for (attempt in 1..2) {
+            try {
+                return StreamInfo.getInfo(service, track.url)
+            } catch (error: Throwable) {
+                android.util.Log.e("Watar", "StreamInfo failed for ${track.id} (attempt $attempt)", error)
+                last = error
+                val retryable = error is SignInConfirmNotBotException ||
+                    error is AgeRestrictedContentException ||
+                    error is GeographicRestrictionException
+                if (!retryable) throw error
+            }
+        }
+        throw when (last) {
+            is SignInConfirmNotBotException -> BlockedException(
+                "يوتيوب رفض الطلب من الشبكة الحالية (تحقق أنك لست روبوت). جرّب شبكة أخرى أو VPN ثم أعد المحاولة.",
+            )
+            is AgeRestrictedContentException -> BlockedException("المقطع مقيّد بالعمر على يوتيوب")
+            is GeographicRestrictionException -> BlockedException("المقطع محجوب في منطقتك على يوتيوب")
+            else -> BlockedException("تعذر تشغيل هذا المقطع، جرّب أغنية أخرى")
+        }
+    }
+
     /** Resolves a playable source. [high] picks the best audio bitrate, otherwise the lowest. */
     suspend fun resolve(track: Track, targetKbps: Int = 0, withVideo: Boolean = false): AudioSource = io {
-        val info = runCatching { StreamInfo.getInfo(service, track.url) }.getOrElse { error ->
-            android.util.Log.e("Watar", "StreamInfo failed for ${track.id}", error)
-            throw error
-        }
+        val info = fetchInfo(track)
         val durationMs = info.duration.coerceAtLeast(0L) * 1000L
 
         if (withVideo) {
