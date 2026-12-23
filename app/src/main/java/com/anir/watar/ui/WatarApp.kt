@@ -6,11 +6,10 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -27,7 +26,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.anir.watar.data.AlbumRef
@@ -39,11 +40,16 @@ import com.anir.watar.ui.components.BottomBar
 import com.anir.watar.ui.components.MiniPlayer
 import com.anir.watar.ui.screens.AlbumScreen
 import com.anir.watar.ui.screens.ArtistScreen
+import com.anir.watar.ui.screens.CreditsSheet
+import com.anir.watar.ui.screens.DjScreen
 import com.anir.watar.ui.screens.EqualizerScreen
 import com.anir.watar.ui.screens.HomeScreen
 import com.anir.watar.ui.screens.LibraryScreen
+import com.anir.watar.ui.screens.LyricsScreen
 import com.anir.watar.ui.screens.PlayerScreen
 import com.anir.watar.ui.screens.PlaylistScreen
+import com.anir.watar.ui.screens.PodcastScreen
+import com.anir.watar.ui.screens.ProfileScreen
 import com.anir.watar.ui.screens.SearchScreen
 import com.anir.watar.ui.screens.SettingsScreen
 import com.anir.watar.ui.screens.TrackActionsSheet
@@ -58,30 +64,47 @@ sealed interface Route {
     data object Home : Route
     data class Search(val query: String = "") : Route
     data object Library : Route
+    data object Profile : Route
     data object Settings : Route
     data object Equalizer : Route
-    data class Artist(val name: String) : Route
+    data object Dj : Route
+    data object Lyrics : Route
+    data class Artist(val name: String, val url: String = "") : Route
     data class Album(val album: AlbumRef) : Route
     data class Playlist(val id: String) : Route
+    data class Podcast(val query: String = "") : Route
 }
 
 @Composable
 fun WatarApp() {
     var accentIndex by remember { mutableIntStateOf(Prefs.accent) }
+    val revision by Prefs.revision.collectAsState()
     WatarTheme(accentIndex) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        val baseDensity = LocalDensity.current
+        val scale = (Prefs.uiScale / 100f).coerceIn(0.7f, 1.3f)
+        CompositionLocalProvider(
+            LocalLayoutDirection provides LayoutDirection.Rtl,
+            LocalDensity provides Density(baseDensity.density * scale, baseDensity.fontScale),
+        ) {
+            @Suppress("UNUSED_EXPRESSION")
+            revision
             val first = when (DebugNav.start) {
                 "equalizer" -> Route.Equalizer
                 "settings" -> Route.Settings
                 "library" -> Route.Library
                 "search" -> Route.Search()
+                "profile" -> Route.Profile
+                "lyrics" -> Route.Lyrics
+                "dj" -> Route.Dj
                 else -> Route.Home
             }
             val stack = remember { mutableStateListOf<Route>(first) }
             val route = stack.last()
             var playerOpen by remember { mutableStateOf(false) }
             var sheetTrack by remember { mutableStateOf<Track?>(null) }
+            var creditsTrack by remember { mutableStateOf<Track?>(null) }
             val state by PlayerHub.state.collectAsState()
+            val queue by PlayerHub.queueState.collectAsState()
 
             fun push(next: Route) {
                 stack.add(next)
@@ -104,6 +127,7 @@ fun WatarApp() {
                 is Route.Home -> 0
                 is Route.Search -> 1
                 is Route.Library -> 2
+                is Route.Profile -> 3
                 else -> -1
             }
 
@@ -118,6 +142,7 @@ fun WatarApp() {
                             onSettings = { push(Route.Settings) },
                             onArtist = { push(Route.Artist(it)) },
                             onAlbum = { push(Route.Album(it)) },
+                            onPodcasts = { push(Route.Podcast()) },
                             onPlay = { tracks, index -> play(tracks, index) },
                             onMore = { sheetTrack = it },
                         )
@@ -127,11 +152,20 @@ fun WatarApp() {
                             onAlbum = { push(Route.Album(it)) },
                             onPlay = { tracks, index -> play(tracks, index) },
                             onMore = { sheetTrack = it },
+                            onPodcasts = { push(Route.Podcast(it)) },
                         )
                         is Route.Library -> LibraryScreen(
                             onPlay = { tracks, index -> play(tracks, index) },
                             onMore = { sheetTrack = it },
                             onPlaylist = { push(Route.Playlist(it)) },
+                            onFiles = { push(Route.Podcast("")) },
+                        )
+                        is Route.Profile -> ProfileScreen(
+                            onSettings = { push(Route.Settings) },
+                            onEqualizer = { push(Route.Equalizer) },
+                            onDj = { push(Route.Dj) },
+                            onPlaylist = { push(Route.Playlist(it)) },
+                            onPlay = { tracks, index -> play(tracks, index) },
                         )
                         is Route.Settings -> SettingsScreen(
                             accentIndex = accentIndex,
@@ -143,8 +177,15 @@ fun WatarApp() {
                             onEqualizer = { push(Route.Equalizer) },
                         )
                         is Route.Equalizer -> EqualizerScreen(onBack = { pop() })
+                        is Route.Dj -> DjScreen(
+                            onBack = { pop() },
+                            onPlay = { tracks, index -> play(tracks, index) },
+                            onMore = { sheetTrack = it },
+                        )
+                        is Route.Lyrics -> LyricsScreen(onBack = { pop() })
                         is Route.Artist -> ArtistScreen(
                             name = current.name,
+                            url = current.url,
                             onBack = { pop() },
                             onPlay = { tracks, index -> play(tracks, index) },
                             onAlbum = { push(Route.Album(it)) },
@@ -162,6 +203,12 @@ fun WatarApp() {
                             onPlay = { tracks, index -> play(tracks, index) },
                             onMore = { sheetTrack = it },
                         )
+                        is Route.Podcast -> PodcastScreen(
+                            query = current.query,
+                            onBack = { pop() },
+                            onPlay = { tracks, index -> play(tracks, index) },
+                            onMore = { sheetTrack = it },
+                        )
                     }
                 }
 
@@ -169,7 +216,7 @@ fun WatarApp() {
                     Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .height(220.dp)
+                        .height(230.dp)
                         .background(
                             Brush.verticalGradient(
                                 listOf(Color.Transparent, Color(0xFF08090D).copy(alpha = 0.92f), Color(0xFF08090D)),
@@ -194,27 +241,43 @@ fun WatarApp() {
                                 val next = when (index) {
                                     0 -> Route.Home
                                     1 -> Route.Search()
-                                    else -> Route.Library
+                                    2 -> Route.Library
+                                    else -> Route.Profile
                                 }
-                                if (stack.size > 1) {
-                                    while (stack.size > 1) stack.removeAt(stack.lastIndex)
-                                }
+                                while (stack.size > 1) stack.removeAt(stack.lastIndex)
                                 if (stack.last() != next) stack[stack.lastIndex] = next
+                                Prefs.lastTab = index
                             },
                         )
                     }
                 }
 
-                AnimatedVisibility(
-                    visible = playerOpen,
-                    enter = slideInVertically { it },
-                    exit = slideOutVertically { it },
-                ) {
-                    PlayerScreen(
-                        onClose = { playerOpen = false },
-                        onEqualizer = { push(Route.Equalizer) },
-                        onMore = { sheetTrack = it },
-                    )
+                if (Prefs.reduceMotion) {
+                    if (playerOpen) {
+                        PlayerScreen(
+                            onClose = { playerOpen = false },
+                            onEqualizer = { push(Route.Equalizer) },
+                            onLyrics = { push(Route.Lyrics) },
+                            onDj = { push(Route.Dj) },
+                            onCredits = { creditsTrack = state.track },
+                            onMore = { sheetTrack = it },
+                        )
+                    }
+                } else {
+                    AnimatedVisibility(
+                        visible = playerOpen,
+                        enter = slideInVertically { it },
+                        exit = slideOutVertically { it },
+                    ) {
+                        PlayerScreen(
+                            onClose = { playerOpen = false },
+                            onEqualizer = { push(Route.Equalizer) },
+                            onLyrics = { push(Route.Lyrics) },
+                            onDj = { push(Route.Dj) },
+                            onCredits = { creditsTrack = state.track },
+                            onMore = { sheetTrack = it },
+                        )
+                    }
                 }
             }
 
@@ -223,8 +286,16 @@ fun WatarApp() {
                     track = track,
                     onDismiss = { sheetTrack = null },
                     onPlay = { tracks, index -> play(tracks, index) },
+                    onCredits = { creditsTrack = track },
                 )
             }
+
+            creditsTrack?.let { track ->
+                CreditsSheet(track = track, onDismiss = { creditsTrack = null })
+            }
+
+            @Suppress("UNUSED_VARIABLE")
+            val unusedQueue = queue
         }
     }
 }

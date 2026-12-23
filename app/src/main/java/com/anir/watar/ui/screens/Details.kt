@@ -13,13 +13,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Icon
@@ -31,121 +35,33 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import com.anir.watar.data.AlbumRef
+import com.anir.watar.data.ArtistRef
+import com.anir.watar.data.Downloads
 import com.anir.watar.data.Library
 import com.anir.watar.data.Music
 import com.anir.watar.data.Track
-import com.anir.watar.ui.components.AccentButton
 import com.anir.watar.ui.components.ArtCard
-import com.anir.watar.ui.components.CoverArt
 import com.anir.watar.ui.components.EmptyBlock
 import com.anir.watar.ui.components.GlassIconButton
+import com.anir.watar.ui.components.LabelPill
 import com.anir.watar.ui.components.LoadingBlock
-import com.anir.watar.ui.components.RowActionMore
 import com.anir.watar.ui.components.SectionTitle
 import com.anir.watar.ui.components.TrackRow
+import com.anir.watar.ui.components.formatDuration
+import com.anir.watar.ui.components.glass
 import com.anir.watar.ui.theme.LocalAccent
 import com.anir.watar.ui.theme.Palette
-
-@Composable
-fun ArtistScreen(
-    name: String,
-    onBack: () -> Unit,
-    onPlay: (List<Track>, Int) -> Unit,
-    onAlbum: (AlbumRef) -> Unit,
-    onMore: (Track) -> Unit,
-) {
-    var songs by remember { mutableStateOf<List<Track>?>(null) }
-    var albums by remember { mutableStateOf<List<AlbumRef>>(emptyList()) }
-    var photo by remember { mutableStateOf("") }
-
-    LaunchedEffect(name) {
-        val result = runCatching { Music.songs(name, 30) }
-        songs = result.getOrDefault(emptyList())
-        photo = songs?.firstOrNull { it.artist.contains(name, ignoreCase = true) }?.thumb
-            ?: songs?.firstOrNull()?.thumb.orEmpty()
-        albums = runCatching { Music.albums(name, 10) }.getOrDefault(emptyList())
-    }
-
-    val accent = LocalAccent.current
-    LazyColumn(
-        Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(bottom = 180.dp),
-    ) {
-        item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
-                GlassIconButton(Icons.Rounded.KeyboardArrowRight, "رجوع", onClick = onBack)
-            }
-        }
-        item {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(150.dp)) {
-                    CoverArt(photo, 150.dp, 75.dp)
-                }
-                Spacer(Modifier.height(14.dp))
-                Text("فنان", style = MaterialTheme.typography.labelSmall, color = accent.light)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    name,
-                    style = MaterialTheme.typography.displayLarge,
-                    color = Palette.text,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                )
-                Spacer(Modifier.height(14.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    AccentButton("تشغيل", Icons.Rounded.PlayArrow) {
-                        songs?.let { if (it.isNotEmpty()) onPlay(it, 0) }
-                    }
-                    AccentButton("خلط", Icons.Rounded.Shuffle, filled = false) {
-                        songs?.let { if (it.isNotEmpty()) onPlay(it.shuffled(), 0) }
-                    }
-                }
-            }
-        }
-        item { Spacer(Modifier.height(18.dp)) }
-        item { SectionTitle("الأكثر استماعًا") }
-        item {
-            val list = songs
-            if (list == null) LoadingBlock() else if (list.isEmpty()) EmptyBlock("لا أغاني", "لم نجد أغاني لهذا الفنان")
-        }
-        val list = songs
-        if (list != null && list.isNotEmpty()) {
-            items(list) { track ->
-                TrackRow(
-                    track = track,
-                    onClick = { onPlay(list, list.indexOf(track)) },
-                    onFavorite = { Library.toggleFavorite(track) },
-                    modifier = Modifier.padding(horizontal = 10.dp),
-                    trailing = { RowActionMore { onMore(track) } },
-                )
-            }
-        }
-        if (albums.isNotEmpty()) {
-            item { Spacer(Modifier.height(10.dp)) }
-            item { SectionTitle("ألبومات") }
-            item {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    items(albums) { album ->
-                        ArtCard(album.thumb, album.name, album.artist, onClick = { onAlbum(album) }, size = 140.dp)
-                    }
-                }
-            }
-        }
-    }
-}
+import kotlinx.coroutines.launch
 
 @Composable
 fun AlbumScreen(
@@ -154,112 +70,287 @@ fun AlbumScreen(
     onPlay: (List<Track>, Int) -> Unit,
     onMore: (Track) -> Unit,
 ) {
-    var tracks by remember { mutableStateOf<List<Track>?>(null) }
-    LaunchedEffect(album.url) {
-        tracks = runCatching { Music.albumTracks(album) }.getOrDefault(emptyList())
-    }
     val accent = LocalAccent.current
-    LazyColumn(
-        Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(bottom = 180.dp),
-    ) {
+    val scope = rememberCoroutineScope()
+    var loading by remember { mutableStateOf(true) }
+    var tracks by remember { mutableStateOf<List<Track>>(emptyList()) }
+
+    LaunchedEffect(album.url) {
+        loading = true
+        tracks = Library.filterBlocked(runCatching { Music.albumTracks(album) }.getOrDefault(emptyList()))
+        loading = false
+    }
+
+    LazyColumn(Modifier.fillMaxSize()) {
         item {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
-                GlassIconButton(Icons.Rounded.KeyboardArrowRight, "رجوع", onClick = onBack)
+            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                GlassIconButton(Icons.Rounded.ArrowForward, "رجوع", onClick = onBack)
             }
         }
         item {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                CoverArt(album.thumb, 190.dp, 26.dp)
-                Spacer(Modifier.height(16.dp))
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (album.thumb.isNotBlank()) {
+                    AsyncImage(
+                        model = album.thumb,
+                        contentDescription = null,
+                        modifier = Modifier.size(190.dp).background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(24.dp)),
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
                 Text(
                     album.name,
                     style = MaterialTheme.typography.headlineMedium,
                     color = Palette.text,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 24.dp),
+                    textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(6.dp))
                 Text(
-                    listOf(album.artist, tracks?.size?.let { "$it أغنية" } ?: "").filter { it.isNotBlank() }.joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium,
+                    album.artist.ifBlank { "ألبوم" },
+                    style = MaterialTheme.typography.bodyLarge,
                     color = Palette.textDim,
+                    textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(16.dp))
-                AccentButton("تشغيل", Icons.Rounded.PlayArrow) {
-                    tracks?.let { if (it.isNotEmpty()) onPlay(it, 0) }
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    LabelPill(if (tracks.isNotEmpty()) "${tracks.size} أغنية" else "ألبوم")
+                    Spacer(Modifier.width(8.dp))
+                    LabelPill("${formatDuration(tracks.sumOf { it.durationSec })}")
                 }
+                Spacer(Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ActionPill("تشغيل", Icons.Rounded.PlayArrow, filled = true) {
+                        if (tracks.isNotEmpty()) onPlay(tracks, 0)
+                    }
+                    ActionPill("عشوائي", Icons.Rounded.Shuffle, filled = false) {
+                        if (tracks.isNotEmpty()) {
+                            val shuffled = tracks.shuffled()
+                            onPlay(shuffled, 0)
+                        }
+                    }
+                    ActionPill("تنزيل", Icons.Rounded.Download, filled = false) {
+                        scope.launch { tracks.take(12).forEach { Downloads.start(it) } }
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
             }
         }
-        item { Spacer(Modifier.height(18.dp)) }
-        val list = tracks
-        if (list == null) {
-            item { LoadingBlock() }
-        } else if (list.isEmpty()) {
-            item { EmptyBlock("لا أغاني", "تعذر جلب أغاني هذا الألبوم") }
-        } else {
-            items(list) { track ->
-                TrackRow(
-                    track = track,
-                    onClick = { onPlay(list, list.indexOf(track)) },
-                    onFavorite = { Library.toggleFavorite(track) },
-                    modifier = Modifier.padding(horizontal = 10.dp),
-                    trailing = { RowActionMore { onMore(track) } },
-                )
-            }
+        if (loading) item { LoadingBlock() }
+        if (!loading && tracks.isEmpty()) {
+            item { EmptyBlock(title = "لا أغاني", subtitle = "لم نجد مقاطع لهذا الألبوم على المصدر") }
         }
+        items(tracks) { track ->
+            TrackRow(
+                track = track,
+                index = tracks.indexOf(track),
+                onClick = { onPlay(tracks, tracks.indexOf(track)) },
+                onFavorite = { Library.toggleFavorite(track) },
+                onMore = { onMore(track) },
+                showArtist = false,
+            )
+        }
+        item { Spacer(Modifier.height(130.dp)) }
     }
 }
 
 @Composable
-fun PlaylistScreen(
-    id: String,
+fun ArtistScreen(
+    name: String,
+    url: String,
+    onBack: () -> Unit,
+    onPlay: (List<Track>, Int) -> Unit,
+    onAlbum: (AlbumRef) -> Unit,
+    onMore: (Track) -> Unit,
+) {
+    val accent = LocalAccent.current
+    var loading by remember { mutableStateOf(true) }
+    var songs by remember { mutableStateOf<List<Track>>(emptyList()) }
+    var albums by remember { mutableStateOf<List<AlbumRef>>(emptyList()) }
+    var info by remember { mutableStateOf(ArtistRef(name)) }
+    val following = Library.isFollowing(name)
+    val blocked = Library.isBlocked(name)
+
+    LaunchedEffect(name) {
+        loading = true
+        info = runCatching { Music.artistInfo(name, url) }.getOrDefault(ArtistRef(name))
+        songs = Library.filterBlocked(runCatching { Music.artistSongs(name, 30) }.getOrDefault(emptyList()))
+        albums = runCatching { Music.artistAlbums(name, 12) }.getOrDefault(emptyList())
+        loading = false
+    }
+
+    LazyColumn(Modifier.fillMaxSize()) {
+        item {
+            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                GlassIconButton(Icons.Rounded.ArrowForward, "رجوع", onClick = onBack)
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(150.dp).background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(75.dp))) {
+                    if (info.thumb.isNotBlank()) {
+                        AsyncImage(
+                            model = info.thumb,
+                            contentDescription = null,
+                            modifier = Modifier.size(150.dp),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                Text(name, style = MaterialTheme.typography.headlineMedium, color = Palette.text, textAlign = TextAlign.Center)
+                if (info.subscribers.isNotBlank()) {
+                    Text(
+                        "${info.subscribers} متابع على يوتيوب",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Palette.textDim,
+                    )
+                }
+                Spacer(Modifier.height(14.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ActionPill(if (following) "متابع" else "متابعة", if (following) Icons.Rounded.Check else Icons.Rounded.PersonAdd, filled = !following) {
+                        Library.toggleFollow(name)
+                    }
+                    ActionPill(if (blocked) "محظور" else "حظر", Icons.Rounded.Block, filled = false) {
+                        Library.toggleBlocked(name)
+                    }
+                    ActionPill("راديو", Icons.Rounded.PlayArrow, filled = false) {
+                        // radio of the artist
+                        if (songs.isNotEmpty()) onPlay(songs, 0)
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+        if (loading) item { LoadingBlock() }
+        if (songs.isNotEmpty()) {
+            item { SectionTitle("أفضل الأغاني") }
+            items(songs.take(10)) { track ->
+                TrackRow(
+                    track = track,
+                    index = songs.indexOf(track),
+                    onClick = { onPlay(songs, songs.indexOf(track)) },
+                    onFavorite = { Library.toggleFavorite(track) },
+                    onMore = { onMore(track) },
+                    showArtist = false,
+                )
+            }
+        }
+        if (albums.isNotEmpty()) {
+            item { SectionTitle("ألبومات") }
+            item {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(albums) { album ->
+                        ArtCard(
+                            thumb = album.thumb,
+                            title = album.name,
+                            subtitle = album.artist,
+                            size = 132.dp,
+                            onClick = { onAlbum(album) },
+                        )
+                    }
+                }
+            }
+        }
+        if (!loading && songs.isEmpty() && albums.isEmpty()) {
+            item { EmptyBlock(title = "لا نتائج", subtitle = "لم نجد أغاني لهذا الفنان على المصدر") }
+        }
+        item { Spacer(Modifier.height(130.dp)) }
+    }
+}
+
+@Composable
+fun PodcastScreen(
+    query: String,
     onBack: () -> Unit,
     onPlay: (List<Track>, Int) -> Unit,
     onMore: (Track) -> Unit,
 ) {
-    val playlists by Library.playlists.collectAsState()
-    val playlist = playlists.firstOrNull { it.id == id }
-    val accent = LocalAccent.current
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
-            GlassIconButton(Icons.Rounded.KeyboardArrowRight, "رجوع", onClick = onBack)
-        }
-        if (playlist == null) {
-            EmptyBlock("القائمة غير موجودة", "ربما حُذفت")
-            return@Column
-        }
-        Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp)) {
-            Text(playlist.name, style = MaterialTheme.typography.displayLarge, color = Palette.text)
-            Spacer(Modifier.height(4.dp))
-            Text("${playlist.tracks.size} أغنية", style = MaterialTheme.typography.bodyMedium, color = Palette.textDim)
-            Spacer(Modifier.height(14.dp))
-            AccentButton("تشغيل", Icons.Rounded.PlayArrow) {
-                if (playlist.tracks.isNotEmpty()) onPlay(playlist.tracks, 0)
+    var loading by remember { mutableStateOf(true) }
+    var episodes by remember { mutableStateOf<List<Track>>(emptyList()) }
+    var term by remember { mutableStateOf(query) }
+
+    LaunchedEffect(term) {
+        loading = true
+        episodes = Library.filterBlocked(runCatching { Music.podcasts(term, 24) }.getOrDefault(emptyList()))
+        loading = false
+    }
+
+    LazyColumn(Modifier.fillMaxSize()) {
+        item {
+            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                GlassIconButton(Icons.Rounded.ArrowForward, "رجوع", onClick = onBack)
+                Spacer(Modifier.width(12.dp))
+                Text("بودكاست", style = MaterialTheme.typography.headlineMedium, color = Palette.text)
             }
         }
-        Spacer(Modifier.height(10.dp))
-        LazyColumn(contentPadding = PaddingValues(bottom = 180.dp)) {
-            if (playlist.tracks.isEmpty()) {
-                item { EmptyBlock("القائمة فارغة", "أضف أغاني من زر النقاط بجانب أي أغنية") }
-            }
-            items(playlist.tracks) { track ->
-                TrackRow(
-                    track = track,
-                    onClick = { onPlay(playlist.tracks, playlist.tracks.indexOf(track)) },
-                    onFavorite = { Library.toggleFavorite(track) },
-                    modifier = Modifier.padding(horizontal = 10.dp),
-                    trailing = {
-                        Box(
-                            Modifier.size(34.dp).clickable { Library.removeFromPlaylist(playlist.id, track.id) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text("إزالة", style = MaterialTheme.typography.labelSmall, color = accent.light)
-                        }
-                    },
+        item {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp).glass(radius = 50.dp).padding(horizontal = 14.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.OutlinedTextField(
+                    value = term,
+                    onValueChange = { term = it },
+                    placeholder = { Text("ابحث عن بودكاست", color = Palette.textFaint) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedTextColor = Palette.text,
+                        unfocusedTextColor = Palette.text,
+                        cursorColor = Palette.text,
+                    ),
                 )
             }
         }
+        if (loading) item { LoadingBlock() }
+        if (!loading && episodes.isEmpty()) {
+            item { EmptyBlock(title = "لا حلقات", subtitle = "جرّب كلمة أخرى، البودكاست يأتي من يوتيوب") }
+        }
+        items(episodes) { episode ->
+            TrackRow(
+                track = episode,
+                onClick = { onPlay(episodes, episodes.indexOf(episode)) },
+                onFavorite = { Library.toggleFavorite(episode) },
+                onMore = { onMore(episode) },
+            )
+        }
+        item { Spacer(Modifier.height(130.dp)) }
+    }
+}
+
+@Composable
+fun ActionPill(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    filled: Boolean,
+    onClick: () -> Unit,
+) {
+    val accent = LocalAccent.current
+    val shape = RoundedCornerShape(50)
+    Row(
+        Modifier
+            .then(
+                if (filled) Modifier
+                    .background(Brush.horizontalGradient(listOf(accent.light, accent.deep)), shape)
+                else Modifier.glass(radius = 50.dp)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 15.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            icon,
+            null,
+            tint = if (filled) Color(0xFF15121F) else Palette.text,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(7.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (filled) Color(0xFF15121F) else Palette.text,
+        )
     }
 }

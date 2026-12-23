@@ -90,7 +90,7 @@ object Music {
                     url = url,
                     artist = item.uploaderName.orEmpty(),
                     thumb = best(item.thumbnails).orEmpty(),
-                    trackCount = item.streamCount,
+                    trackCount = item.streamCount.toInt(),
                 )
             }.take(limit)
         }.getOrDefault(emptyList())

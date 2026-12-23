@@ -1,5 +1,8 @@
 package com.anir.watar.ui.screens
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,37 +15,51 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowRight
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.anir.watar.BuildConfig
+import com.anir.watar.data.Downloads
+import com.anir.watar.data.Library
 import com.anir.watar.data.Prefs
+import com.anir.watar.data.Update
 import com.anir.watar.player.Eq
+import com.anir.watar.ui.components.Chip
 import com.anir.watar.ui.components.GlassIconButton
-import com.anir.watar.ui.components.GlassPanel
+import com.anir.watar.ui.components.WatarSheet
+import com.anir.watar.ui.components.glass
 import com.anir.watar.ui.theme.LocalAccent
 import com.anir.watar.ui.theme.Palette
 import com.anir.watar.ui.theme.accentOptions
+import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
@@ -52,133 +69,288 @@ fun SettingsScreen(
     onEqualizer: () -> Unit,
 ) {
     val accent = LocalAccent.current
-    var autoRadio by remember { androidx.compose.runtime.mutableStateOf(Prefs.autoRadio) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val revision by Prefs.revision.collectAsState()
+    var updateInfo by remember { mutableStateOf<Update.Info?>(null) }
+    var checking by remember { mutableStateOf(false) }
+    var upToDate by remember { mutableStateOf(false) }
+    var downloadPercent by remember { mutableStateOf(-1) }
+    var readyFile by remember { mutableStateOf<java.io.File?>(null) }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 180.dp),
-    ) {
+    @Suppress("UNUSED_EXPRESSION")
+    revision
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 130.dp)) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlassIconButton(Icons.Rounded.KeyboardArrowRight, "رجوع", onClick = onBack)
+            GlassIconButton(Icons.Rounded.ArrowForward, "رجوع", onClick = onBack)
             Spacer(Modifier.width(12.dp))
             Text("الإعدادات", style = MaterialTheme.typography.headlineMedium, color = Palette.text)
         }
 
-        Column(Modifier.padding(horizontal = 18.dp)) {
-            Text("المظهر", style = MaterialTheme.typography.titleMedium, color = Palette.text)
-            Spacer(Modifier.height(10.dp))
-            GlassPanel(Modifier.fillMaxWidth(), radius = 24.dp, padding = 16.dp) {
-                Text("لون التطبيق", style = MaterialTheme.typography.bodyMedium, color = Palette.textDim)
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    accentOptions.forEachIndexed { index, option ->
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.clickable { onAccent(index) },
-                        ) {
-                            Box(
-                                Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(option.light),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (index == accentIndex) {
-                                    Box(
-                                        Modifier
-                                            .size(18.dp)
-                                            .clip(CircleShape)
-                                            .background(Color.White.copy(alpha = 0.92f)),
-                                    ) {
-                                        Box(
-                                            Modifier
-                                                .size(8.dp)
-                                                .clip(CircleShape)
-                                                .background(option.deep)
-                                                .align(Alignment.Center),
-                                        )
-                                    }
-                                }
-                            }
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                option.label,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (index == accentIndex) accent.light else Palette.textFaint,
-                            )
-                        }
+        Group("التشغيل")
+        SegmentedRow(
+            label = "جودة الصوت",
+            options = listOf("عالي", "موفر"),
+            selected = if (Prefs.highQuality) 0 else 1,
+            onSelect = { Prefs.highQuality = it == 0 },
+            hint = "عالي يختار أعلى بث صوتي متاح، وموفر يختار الأخف.",
+        )
+        ToggleRow("التشغيل التلقائي", "يُكمل بمقاطع مشابهة لما ينتهي الطابور", Prefs.autoRadio) { Prefs.autoRadio = it }
+        ToggleRow("عشوائي عند البدء", "يبدأ التشغيل عشوائيًا", Prefs.shuffleOnStart) { Prefs.shuffleOnStart = it }
+        ToggleRow("انتقال ناعم", "خفض ورفع الصوت بين المقاطع", Prefs.fade) { Prefs.fade = it }
+        SegmentedRow(
+            label = "إعادة",
+            options = listOf("بلا", "الكل", "واحدة"),
+            selected = Prefs.repeat,
+            onSelect = { Prefs.repeat = it },
+        )
+        ToggleRow("الدي جي", "مقدمة منطوقة قبل كل مقطع", Prefs.djVoice) { Prefs.djVoice = it }
+        ToggleRow("كانفس", "تشغيل فيديو المقطع بدل الغلاف الثابت", Prefs.canvas) { Prefs.canvas = it }
+
+        Group("المعادل")
+        NavRow(Icons.Rounded.Equalizer, "المعادل والمؤثرات", Eq.describe(), onEqualizer)
+
+        Group("المظهر")
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+            Text("لون الواجهة", style = MaterialTheme.typography.labelLarge, color = Palette.textDim)
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                accentOptions.forEachIndexed { index, option ->
+                    Chip(option.label, accentIndex == index) { onAccent(index) }
+                }
+            }
+        }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("حجم الواجهة", style = MaterialTheme.typography.labelLarge, color = Palette.textDim)
+                Spacer(Modifier.weight(1f))
+                Text("${Prefs.uiScale}%", style = MaterialTheme.typography.labelLarge, color = accent.light)
+            }
+            Slider(
+                value = Prefs.uiScale.toFloat(),
+                onValueChange = { Prefs.uiScale = it.toInt() },
+                valueRange = 70f..130f,
+                steps = 5,
+                colors = SliderDefaults.colors(thumbColor = accent.light, activeTrackColor = accent.deep),
+            )
+        }
+        SegmentedRow(
+            label = "جودة الأغلفة",
+            options = listOf("منخفضة", "افتراضية", "عالية"),
+            selected = Prefs.artworkQuality,
+            onSelect = { Prefs.artworkQuality = it },
+        )
+        ToggleRow("ضبابية خلف الغلاف", "خلفية ضبابية من صورة المقطع", Prefs.blurArtwork) { Prefs.blurArtwork = it }
+        ToggleRow("تقليل الحركة", "بلا حركات انتقال", Prefs.reduceMotion) { Prefs.reduceMotion = it }
+        ToggleRow("تقييد الإطارات", "يقلل استهلاك البطارية", Prefs.frameCap) { Prefs.frameCap = it }
+
+        Group("المكتبة")
+        SegmentedRow(
+            label = "طريقة العرض",
+            options = listOf("قائمة", "قائمة", "شبكة", "شبكة"),
+            selected = Prefs.libraryView,
+            onSelect = { Prefs.libraryView = it },
+        )
+        SegmentedRow(
+            label = "الترتيب",
+            options = listOf("الأحدث", "أُضيف", "أبجدي", "المنشئ"),
+            selected = Prefs.librarySort,
+            onSelect = { Prefs.librarySort = it },
+        )
+        ToggleRow("بحث في المكتبة", "أظهر حقل البحث أعلى المكتبة", Prefs.librarySearch) { Prefs.librarySearch = it }
+        ToggleRow("الأغلفة فقط", "اعرض المكتبة كأغلفة", Prefs.coversOnly) { Prefs.coversOnly = it }
+
+        Group("التخزين")
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("حد الكاش", style = MaterialTheme.typography.labelLarge, color = Palette.textDim)
+                Spacer(Modifier.weight(1f))
+                Text("${Prefs.cacheLimitMb} م.ب", style = MaterialTheme.typography.labelLarge, color = accent.light)
+            }
+            Slider(
+                value = Prefs.cacheLimitMb.toFloat(),
+                onValueChange = { Prefs.cacheLimitMb = it.toInt() },
+                valueRange = 128f..2048f,
+                colors = SliderDefaults.colors(thumbColor = accent.light, activeTrackColor = accent.deep),
+            )
+            Text(
+                "المستخدم الآن ${Downloads.cacheBytes() / (1024 * 1024)} م.ب من الكاش، و${Downloads.totalBytes() / (1024 * 1024)} م.ب تنزيلات.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Palette.textFaint,
+            )
+        }
+        NavRow(Icons.Rounded.Delete, "مسح الكاش", "الصوت المنزّل يبقى", onClick = {
+            Downloads.clearCache()
+        })
+        NavRow(Icons.Rounded.CloudDownload, "مسح كل التنزيلات", "${Library.downloads.value.size} مقطع", onClick = {
+            Downloads.clearAll()
+        })
+
+        Group("عن التطبيق")
+        InfoLine("الإصدار", BuildConfig.VERSION_NAME)
+        NavRow(
+            Icons.Rounded.Refresh,
+            if (checking) "جارٍ التحقق…" else "التحقق من التحديث",
+            if (upToDate) "أنت على أحدث إصدار" else "من GitHub Releases",
+        ) {
+            if (!checking) {
+                checking = true
+                upToDate = false
+                scope.launch {
+                    val info = Update.check()
+                    checking = false
+                    if (info != null && Update.isNewer(info.version, BuildConfig.VERSION_NAME)) {
+                        updateInfo = info
+                    } else {
+                        upToDate = true
                     }
                 }
             }
-
-            Spacer(Modifier.height(18.dp))
-            Text("التشغيل", style = MaterialTheme.typography.titleMedium, color = Palette.text)
-            Spacer(Modifier.height(10.dp))
-            GlassPanel(Modifier.fillMaxWidth(), radius = 24.dp, padding = 16.dp) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("استمرار التشغيل", style = MaterialTheme.typography.titleMedium, color = Palette.text)
-                        Text(
-                            "يُكمل أغاني مشابهة عندما تنتهي القائمة",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Palette.textDim,
-                        )
-                    }
-                    Switch(
-                        checked = autoRadio,
-                        onCheckedChange = {
-                            autoRadio = it
-                            Prefs.autoRadio = it
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color(0xFF15121F),
-                            checkedTrackColor = accent.light,
-                            uncheckedTrackColor = Color.White.copy(alpha = 0.16f),
-                            uncheckedThumbColor = Palette.textDim,
-                        ),
-                    )
-                }
-                Spacer(Modifier.height(14.dp))
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = onEqualizer),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Rounded.GraphicEq, null, tint = accent.light, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("المعادل والمؤثرات", style = MaterialTheme.typography.titleMedium, color = Palette.text)
-                        Text(Eq.describe(), style = MaterialTheme.typography.bodyMedium, color = Palette.textDim)
-                    }
-                    Icon(Icons.Rounded.KeyboardArrowLeft, null, tint = Palette.textFaint, modifier = Modifier.size(20.dp))
-                }
+        }
+        NavRow(Icons.Rounded.Info, "معلومات التصحيح", "نسخ تفاصيل التشخيص") {
+            val text = buildString {
+                appendLine("وتر ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                appendLine("أندرويد ${android.os.Build.VERSION.RELEASE} (${android.os.Build.VERSION.SDK_INT})")
+                appendLine("الجهاز ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
+                appendLine("المعادل ${if (Eq.available.value) "متاح" else "غير متاح"} · ${Eq.bands.value.size} حزمة")
+                appendLine("المفضلة ${Library.favorites.value.size} · القوائم ${Library.playlists.value.size}")
+                append("التنزيلات ${Library.downloads.value.size}")
             }
+            val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            manager.setPrimaryClip(ClipData.newPlainText("watar", text))
+        }
+        NavRow(Icons.Rounded.Info, "الترخيص", "مشروع شخصي، NewPipeExtractor GPLv3", onClick = {})
+        Text(
+            "وتر تطبيق شخصي لصاحبه. الصوت يُقرأ من يوتيوب ميوزيك عبر NewPipeExtractor، والكلمات من LRCLIB.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Palette.textFaint,
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+        )
+        Spacer(Modifier.height(20.dp))
+    }
 
-            Spacer(Modifier.height(18.dp))
-            Text("عن التطبيق", style = MaterialTheme.typography.titleMedium, color = Palette.text)
-            Spacer(Modifier.height(10.dp))
-            GlassPanel(Modifier.fillMaxWidth(), radius = 24.dp, padding = 16.dp) {
-                Text("وتر 1.0.0", style = MaterialTheme.typography.titleMedium, color = Palette.text)
-                Spacer(Modifier.height(4.dp))
+    updateInfo?.let { info ->
+        WatarSheet(onDismiss = { updateInfo = null }) {
+            Text("تحديث ${info.version}", style = MaterialTheme.typography.titleLarge, color = Palette.text)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                info.notes.take(600).ifBlank { "إصدار جديد من وتر." },
+                style = MaterialTheme.typography.bodyMedium,
+                color = Palette.textDim,
+            )
+            Spacer(Modifier.height(14.dp))
+            if (downloadPercent >= 0) {
+                Text("جارٍ التنزيل $downloadPercent%", style = MaterialTheme.typography.labelLarge, color = accent.light)
+            }
+            Box(
+                Modifier.fillMaxWidth().glass(radius = 50.dp).clickable {
+                    scope.launch {
+                        downloadPercent = 0
+                        val file = Update.download(context, info) { downloadPercent = it }
+                        downloadPercent = -1
+                        readyFile = file
+                        if (file != null) Update.install(context, file)
+                    }
+                }.padding(vertical = 13.dp),
+                contentAlignment = Alignment.Center,
+            ) {
                 Text(
-                    "مشغل موسيقى عربي بواجهة زجاجية. يبحث ويشغّل من مكتبة يوتيوب ميوزيك.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Palette.textDim,
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "مكتبة استخراج الصوت NewPipeExtractor برخصة GPLv3",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Palette.textFaint,
+                    if (readyFile != null) "تثبيت" else "تنزيل وتثبيت",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = accent.light,
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun Group(title: String) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleMedium,
+        color = Palette.textDim,
+        modifier = Modifier.padding(start = 18.dp, top = 18.dp, bottom = 4.dp),
+    )
+}
+
+@Composable
+private fun ToggleRow(label: String, hint: String, value: Boolean, onChange: (Boolean) -> Unit) {
+    val accent = LocalAccent.current
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = Palette.text)
+            Text(hint, style = MaterialTheme.typography.bodyMedium, color = Palette.textFaint)
+        }
+        Switch(
+            checked = value,
+            onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(checkedTrackColor = accent.deep, checkedThumbColor = accent.light),
+        )
+    }
+}
+
+@Composable
+private fun SegmentedRow(
+    label: String,
+    options: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    hint: String = "",
+) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = Palette.text)
+        Spacer(Modifier.height(6.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEachIndexed { index, option ->
+                Chip(option, selected == index) { onSelect(index) }
+            }
+        }
+        if (hint.isNotBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(hint, style = MaterialTheme.typography.bodyMedium, color = Palette.textFaint)
+        }
+    }
+}
+
+@Composable
+private fun NavRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(38.dp).glass(radius = 12.dp), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Palette.textDim, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = Palette.text)
+            if (value.isNotBlank()) {
+                Text(value, style = MaterialTheme.typography.bodyMedium, color = Palette.textFaint)
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoLine(label: String, value: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = Palette.text, modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = Palette.textFaint, fontSize = 13.sp)
     }
 }

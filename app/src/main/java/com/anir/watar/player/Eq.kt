@@ -53,7 +53,7 @@ object Eq {
             for (i in 0 until eq.numberOfBands) {
                 val band = eq.getBand(i)
                 val hz = eq.getCenterFreq(band) / 1000
-                list.add(Band(i, hz, range[0], range[1]))
+                list.add(Band(i.toShort(), hz, range[0], range[1]))
             }
             bands.value = list
             available.value = true

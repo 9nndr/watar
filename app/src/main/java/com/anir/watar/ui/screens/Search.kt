@@ -1,6 +1,8 @@
 package com.anir.watar.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,12 +14,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -25,6 +27,8 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,27 +38,28 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.anir.watar.data.AlbumRef
-import com.anir.watar.data.ArtistRef
 import com.anir.watar.data.Library
 import com.anir.watar.data.Music
+import com.anir.watar.data.Prefs
+import com.anir.watar.data.SearchResults
 import com.anir.watar.data.Track
 import com.anir.watar.ui.components.ArtCard
-import com.anir.watar.ui.components.CoverArt
 import com.anir.watar.ui.components.Chip
 import com.anir.watar.ui.components.EmptyBlock
 import com.anir.watar.ui.components.LoadingBlock
-import com.anir.watar.ui.components.RowActionMore
+import com.anir.watar.ui.components.SectionTitle
 import com.anir.watar.ui.components.TrackRow
-import com.anir.watar.ui.components.glass
 import com.anir.watar.ui.theme.LocalAccent
 import com.anir.watar.ui.theme.Palette
 import kotlinx.coroutines.delay
 
-private val tabs = listOf("أغاني", "فنانون", "ألبومات")
+private val TABS = listOf("أفضل نتيجة", "أغاني", "فيديوهات", "ألبومات", "فنانون", "قوائم")
 
 @Composable
 fun SearchScreen(
@@ -63,175 +68,349 @@ fun SearchScreen(
     onAlbum: (AlbumRef) -> Unit,
     onPlay: (List<Track>, Int) -> Unit,
     onMore: (Track) -> Unit,
+    onPodcasts: (String) -> Unit,
 ) {
-    var query by remember { mutableStateOf(initialQuery) }
-    var tab by remember { mutableStateOf(0) }
-    var songs by remember { mutableStateOf<List<Track>>(emptyList()) }
-    var artists by remember { mutableStateOf<List<ArtistRef>>(emptyList()) }
-    var albums by remember { mutableStateOf<List<AlbumRef>>(emptyList()) }
-    var loading by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var searched by remember { mutableStateOf(false) }
     val accent = LocalAccent.current
+    var query by remember { mutableStateOf(initialQuery) }
+    var submitted by remember { mutableStateOf(initialQuery) }
+    var tab by remember { mutableStateOf(0) }
+    var loading by remember { mutableStateOf(false) }
+    var results by remember { mutableStateOf<SearchResults?>(null) }
+    var suggestions by remember { mutableStateOf<List<String>>(emptyList()) }
+    var trigger by remember { mutableStateOf(0) }
+    val history = remember {
+        mutableListOf<String>().apply {
+            Prefs.searchHistory.split("|").filter { it.isNotBlank() }.forEach { add(it) }
+        }
+    }
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
 
-    LaunchedEffect(query, tab) {
-        if (query.isBlank()) {
-            songs = emptyList(); artists = emptyList(); albums = emptyList()
-            searched = false; error = null
-            return@LaunchedEffect
-        }
-        delay(420)
+    suspend fun runSearch(text: String) {
+        if (text.isBlank()) return
         loading = true
-        error = null
-        val result = runCatching {
-            when (tab) {
-                1 -> artists = Music.artists(query)
-                2 -> albums = Music.albums(query)
-                else -> songs = Music.songs(query)
-            }
-        }
+        submitted = text
+        results = runCatching { Music.searchAll(text) }.getOrNull()
         loading = false
-        searched = true
-        error = result.exceptionOrNull()?.let { "تعذر البحث، جرّب مرة أخرى" }
+        if (history.none { it.equals(text, ignoreCase = true) }) {
+            history.add(0, text)
+            while (history.size > 10) history.removeAt(history.lastIndex)
+            Prefs.searchHistory = history.joinToString("|")
+        }
     }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 12.dp)
-                .glass(radius = 50.dp, fill = 0.10f)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Rounded.Search, null, tint = accent.light, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(10.dp))
-            Box(Modifier.weight(1f)) {
-                if (query.isEmpty()) {
-                    Text("اسم الأغنية أو الفنان", style = MaterialTheme.typography.bodyLarge, color = Palette.textFaint)
-                }
-                BasicTextField(
+    LaunchedEffect(Unit) {
+        if (initialQuery.isNotBlank()) runSearch(initialQuery)
+    }
+
+    LaunchedEffect(trigger) {
+        if (trigger > 0) runSearch(query)
+    }
+
+    LaunchedEffect(query) {
+        if (query.isBlank() || query == submitted) {
+            suggestions = emptyList()
+            return@LaunchedEffect
+        }
+        delay(280)
+        suggestions = runCatching { Music.suggestions(query) }.getOrDefault(emptyList())
+    }
+
+    LazyColumn(Modifier.fillMaxSize()) {
+        item {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+                OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                    placeholder = { Text("ابحث عن أغنية أو فنان أو ألبوم", color = Palette.textFaint) },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Rounded.Search,
+                            null,
+                            tint = accent.light,
+                            modifier = Modifier.clickable { keyboard?.hide() },
+                        )
+                    },
+                    trailingIcon = {
+                        if (query.isNotBlank()) {
+                            Icon(
+                                Icons.Rounded.Close,
+                                "مسح",
+                                tint = Palette.textFaint,
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .clickable {
+                                        query = ""
+                                        results = null
+                                        submitted = ""
+                                    },
+                            )
+                        }
+                    },
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = Palette.text),
-                    cursorBrush = androidx.compose.ui.graphics.SolidColor(accent.light),
+                    shape = RoundedCornerShape(50),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = accent.deep,
+                        unfocusedBorderColor = Palette.textFaint.copy(alpha = 0.4f),
+                        focusedContainerColor = Palette.bgSoft.copy(alpha = 0.6f),
+                        unfocusedContainerColor = Palette.bgSoft.copy(alpha = 0.6f),
+                        focusedTextColor = Palette.text,
+                        unfocusedTextColor = Palette.text,
+                        cursorColor = accent.light,
+                    ),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = {}),
-                    modifier = Modifier.fillMaxWidth(),
+                    keyboardActions = KeyboardActions(onSearch = {
+                        keyboard?.hide()
+                        trigger = trigger + 1
+                    }),
                 )
             }
-            if (query.isNotEmpty()) {
-                Box(
-                    Modifier.size(24.dp),
-                    contentAlignment = Alignment.Center,
+        }
+
+        if (suggestions.isNotEmpty() && results == null) {
+            items(suggestions) { suggestion ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            query = suggestion
+                            suggestions = emptyList()
+                            keyboard?.hide()
+                        }
+                        .padding(horizontal = 22.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        Icons.Rounded.Close,
-                        "مسح",
-                        tint = Palette.textFaint,
-                        modifier = Modifier.size(18.dp).clickableClear { query = "" },
+                    Icon(Icons.Rounded.Search, null, tint = Palette.textFaint, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Text(suggestion, style = MaterialTheme.typography.bodyLarge, color = Palette.textDim)
+                }
+            }
+        }
+
+        if (results == null && suggestions.isEmpty()) {
+            if (history.isNotEmpty()) {
+                item { SectionTitle("بحث أخير", action = "مسح") {
+                    history.clear()
+                    Prefs.searchHistory = ""
+                } }
+                item {
+                    Row(
+                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        history.forEach { term -> Chip(term, false) { query = term } }
+                    }
+                }
+            }
+            item { SectionTitle("فئات") }
+            item {
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    listOf("عربي", "راب", "كلاسيكيات", "مهرجانات", "أجنبي", "بودكاست").forEach { term ->
+                        Chip(term, false) { query = term; onPodcasts(term) }
+                    }
+                }
+            }
+            item {
+                EmptyBlock(
+                    title = "ابحث في يوتيوب ميوزيك",
+                    subtitle = "اكتب اسم أغنية أو فنان، أو اختر من بحثك الأخير",
+                )
+            }
+        }
+
+        if (loading) {
+            item { LoadingBlock() }
+        }
+
+        val data = results
+        if (data != null && !loading) {
+            item {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    TABS.forEachIndexed { index, name -> Chip(name, tab == index) { tab = index } }
+                }
+            }
+
+            val songs = Library.filterBlocked(data.songs)
+            if (songs.isEmpty() && data.albums.isEmpty() && data.artists.isEmpty()) {
+                item { EmptyBlock(title = "لا نتائج", subtitle = "جرّب كلمة أخرى أو تحقق من الإملاء") }
+            }
+
+            if (tab == 0) {
+                val best = songs.firstOrNull()
+                if (best != null) {
+                    item {
+                        Column(Modifier.padding(horizontal = 16.dp)) {
+                            Text(
+                                "أفضل نتيجة",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = Palette.text,
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onPlay(songs, 0) }
+                                    .padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                com.anir.watar.ui.components.CoverArt(best.thumb, 96.dp, 18.dp)
+                                Spacer(Modifier.width(14.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        best.title,
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = Palette.text,
+                                        maxLines = 2,
+                                    )
+                                    Text(
+                                        best.artist,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = Palette.textDim,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                items(songs.take(10)) { track ->
+                    TrackRow(
+                        track = track,
+                        onClick = { onPlay(songs, songs.indexOf(track)) },
+                        onFavorite = { Library.toggleFavorite(track) },
+                        onMore = { onMore(track) },
                     )
                 }
-            }
-        }
-
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            tabs.forEachIndexed { index, label ->
-                Chip(label, tab == index) { tab = index }
-            }
-        }
-
-        Spacer(Modifier.height(6.dp))
-
-        when {
-            query.isBlank() -> EmptyBlock("ابحث عن أي شيء", "اكتب اسم أغنية أو فنان وستجده هنا")
-            loading -> LoadingBlock()
-            error != null -> EmptyBlock("حدث خطأ", error!!)
-            tab == 0 -> LazyColumn(contentPadding = PaddingValues(bottom = 180.dp)) {
-                if (songs.isEmpty() && searched) {
-                    item { EmptyBlock("لا نتائج", "جرّب كلمات أخرى") }
+                if (data.artists.isNotEmpty()) {
+                    item { SectionTitle("فنانون") }
+                    item {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(data.artists) { artist ->
+                                ArtCard(
+                                    thumb = artist.thumb,
+                                    title = artist.name,
+                                    subtitle = "فنان",
+                                    round = true,
+                                    size = 110.dp,
+                                    onClick = { onArtist(artist.name) },
+                                )
+                            }
+                        }
+                    }
                 }
+                if (data.albums.isNotEmpty()) {
+                    item { SectionTitle("ألبومات") }
+                    item {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            items(data.albums) { album ->
+                                ArtCard(
+                                    thumb = album.thumb,
+                                    title = album.name,
+                                    subtitle = album.artist,
+                                    size = 130.dp,
+                                    onClick = { onAlbum(album) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (tab == 1) {
                 items(songs) { track ->
                     TrackRow(
                         track = track,
                         onClick = { onPlay(songs, songs.indexOf(track)) },
                         onFavorite = { Library.toggleFavorite(track) },
-                        modifier = Modifier.padding(horizontal = 10.dp),
-                        trailing = { RowActionMore { onMore(track) } },
+                        onMore = { onMore(track) },
                     )
                 }
             }
-            tab == 1 -> LazyColumn(contentPadding = PaddingValues(bottom = 180.dp)) {
-                if (artists.isEmpty() && searched) {
-                    item { EmptyBlock("لا نتائج", "جرّب اسمًا آخر") }
+
+            if (tab == 2) {
+                items(data.videos) { track ->
+                    TrackRow(
+                        track = track,
+                        onClick = { onPlay(data.videos, data.videos.indexOf(track)) },
+                        onFavorite = { Library.toggleFavorite(track) },
+                        onMore = { onMore(track) },
+                    )
                 }
-                items(artists) { artist ->
+            }
+
+            if (tab == 3) {
+                items(data.albums) { album ->
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                            .glass(radius = 18.dp, fill = 0.07f)
-                            .clickableRow { onArtist(artist.name) }
-                            .padding(10.dp),
+                            .clickable { onAlbum(album) }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        CoverArt(artist.thumb, 54.dp, 27.dp)
+                        com.anir.watar.ui.components.CoverArt(album.thumb, 56.dp, 14.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(
-                                artist.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Palette.text,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            Text(album.name, style = MaterialTheme.typography.titleMedium, color = Palette.text, maxLines = 1)
+                            Text(album.artist, style = MaterialTheme.typography.bodyMedium, color = Palette.textDim, maxLines = 1)
+                        }
+                    }
+                }
+            }
+
+            if (tab == 4) {
+                items(data.artists) { artist ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onArtist(artist.name) }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        com.anir.watar.ui.components.CoverArt(artist.thumb, 56.dp, 28.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(artist.name, style = MaterialTheme.typography.titleMedium, color = Palette.text, maxLines = 1)
                             Text("فنان", style = MaterialTheme.typography.bodyMedium, color = Palette.textDim)
                         }
                     }
                 }
             }
-            else -> LazyColumn(contentPadding = PaddingValues(bottom = 180.dp)) {
-                if (albums.isEmpty() && searched) {
-                    item { EmptyBlock("لا نتائج", "جرّب اسم ألبوم آخر") }
-                }
-                items(albums) { album ->
+
+            if (tab == 5) {
+                items(data.playlists) { playlist ->
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                            .clickableRow { onAlbum(album) }
-                            .padding(6.dp),
+                            .clickable { onAlbum(playlist) }
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        CoverArt(album.thumb, 58.dp, 16.dp)
+                        com.anir.watar.ui.components.CoverArt(playlist.thumb, 56.dp, 14.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(
-                                album.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = Palette.text,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            Text(
-                                album.artist,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Palette.textDim,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            Text(playlist.name, style = MaterialTheme.typography.titleMedium, color = Palette.text, maxLines = 1)
+                            Text(playlist.artist, style = MaterialTheme.typography.bodyMedium, color = Palette.textDim, maxLines = 1)
                         }
                     }
                 }
             }
         }
+
+        item { Spacer(Modifier.height(120.dp)) }
     }
 }
-
-private fun Modifier.clickableClear(block: () -> Unit): Modifier = this.clickable(onClick = block)
-
-private fun Modifier.clickableRow(block: () -> Unit): Modifier = this.clickable(onClick = block)
