@@ -83,7 +83,7 @@ fun SpotifyScreen(
     var artists by remember { mutableStateOf<List<SpotifyApi.SpotArtist>>(emptyList()) }
     var openPlaylist by remember { mutableStateOf<SpotifyApi.SpotPlaylist?>(null) }
     var exploreSeed by remember { mutableStateOf("") }
-    var exploreTracks by remember { mutableStateOf<List<SpotTrack>>(emptyList()) }
+    var explorePairs by remember { mutableStateOf<List<Pair<SpotTrack, Track?>>>(emptyList()) }
     var exploreAlbums by remember { mutableStateOf<List<SpotApiAlbum>>(emptyList()) }
     var exploreArtists by remember { mutableStateOf<List<SpotApiArtist>>(emptyList()) }
     var exploring by remember { mutableStateOf(false) }
@@ -108,10 +108,12 @@ fun SpotifyScreen(
         exploreSeed = query
         exploring = true
         exploreNote = ""
-        exploreTracks = SpotifyApi.searchTracks(query, 30)
+        val found = SpotifyApi.searchTracks(query, 30)
         exploreAlbums = SpotifyApi.searchAlbums(query, 10)
         exploreArtists = SpotifyApi.searchArtists(query, 10)
-        if (exploreTracks.isEmpty() && exploreAlbums.isEmpty() && exploreArtists.isEmpty()) {
+        // Match once here, not in the list: matching is a YouTube search per track.
+        explorePairs = found.map { it to SpotifyApi.match(it) }
+        if (found.isEmpty() && exploreAlbums.isEmpty() && exploreArtists.isEmpty()) {
             exploreNote = t("مفيش نتايج من Spotify للكلمة دي")
         }
         exploring = false
@@ -119,7 +121,7 @@ fun SpotifyScreen(
 
     LaunchedEffect(session?.access) {
         if (session != null && playlists.isEmpty() && !loading) loadAll()
-        if (session != null && exploreTracks.isEmpty() && exploreSeed.isBlank()) {
+        if (session != null && explorePairs.isEmpty() && exploreSeed.isBlank()) {
             explore(SEEDS().first().second)
         }
     }
@@ -362,14 +364,14 @@ fun SpotifyScreen(
                             }
                         }
                     }
-                    if (exploreTracks.isNotEmpty()) {
+                    if (explorePairs.isNotEmpty()) {
                         Text(
                             t("أغاني من Spotify"),
                             style = MaterialTheme.typography.titleMedium,
                             color = Palette.text,
                             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
                         )
-                        val playable = exploreTracks.mapNotNull { SpotifyApi.match(it) }
+                        val playable = explorePairs.mapNotNull { it.second }
                         if (playable.isNotEmpty()) {
                             Box(
                                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
@@ -381,8 +383,7 @@ fun SpotifyScreen(
                                 Text(t("شغّل اللي له مقابل"), style = MaterialTheme.typography.labelLarge, color = accent.light)
                             }
                         }
-                        exploreTracks.forEach { spot ->
-                            val match = SpotifyApi.match(spot)
+                        explorePairs.forEach { (spot, match) ->
                             Row(
                                 Modifier.fillMaxWidth()
                                     .clickable { match?.let { m -> onPlay(listOf(m), 0) } }
