@@ -24,3 +24,20 @@ That leaves one route that does not depend on extractor support: obtain the toke
 ourselves with `PoTokenWebView`, then append it to the audio URL before playback
 (`&pot=<token>`), keeping the visitor data the token was minted for. Verify with a real
 track that the URL then returns 200 with audio bytes instead of 403.
+
+## Correction: the extractor does support a provider
+
+`YoutubeStreamExtractor.setPoTokenProvider(PoTokenProvider)` exists in v0.27.2
+(`services/youtube/extractors/YoutubeStreamExtractor.java`, line ~1597). With a provider set,
+the extractor appends `&pot=<token>` to the stream URL itself. So the route is:
+
+1. Port these files into `com.anir.watar.player.potoken`, keeping the package names of the
+   extractor classes they import.
+2. Replace `org.schabi.newpipe.App` with a small holder for the application context,
+   `DeviceUtils.supportsWebView()` with `WebViewFeature.isFeatureSupported(...)`,
+   and `DownloaderImpl` with `Net.client`.
+3. Put `po_token.html` in `app/src/main/assets/`.
+4. Call `YoutubeStreamExtractor.setPoTokenProvider(PoTokenProviderImpl)` once, at startup
+   (for example in `Net.init()`), before any stream is resolved.
+5. Deps needed by the port: `androidx.webkit`, `io.reactivex.rxjava3:rxjava3-android`,
+   `com.squareup.okio:okio`, `com.grack:nanojson`.
