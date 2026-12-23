@@ -96,11 +96,12 @@ fun WatarApp() {
                 "profile" -> Route.Profile
                 "lyrics" -> Route.Lyrics
                 "dj" -> Route.Dj
+                "player" -> Route.Home
                 else -> Route.Home
             }
             val stack = remember { mutableStateListOf<Route>(first) }
             val route = stack.last()
-            var playerOpen by remember { mutableStateOf(false) }
+            var playerOpen by remember { mutableStateOf(DebugNav.start == "player") }
             var sheetTrack by remember { mutableStateOf<Track?>(null) }
             var creditsTrack by remember { mutableStateOf<Track?>(null) }
             val state by PlayerHub.state.collectAsState()
