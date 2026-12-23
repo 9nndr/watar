@@ -87,5 +87,6 @@ grep -o 'text="[^"]*"' out/ui-spotify.xml | sed 's/text="//;s/"$//' | grep -v '^
 # 5) Spotify sign-in: tapping the button must open Spotify's authorize page
 python3 ci/tap.py out/ui-spotify.xml "تسجيل الدخول" || true
 sleep 10
-adb shell dumpsys activity activities 2>/dev/null | grep -E "mResumedActivity|dat=" | head -6 > out/spotify-auth.txt
+adb logcat -d -v brief | grep -E "WatarSpotify" | tail -5 > out/spotify-auth.txt
+adb shell dumpsys activity activities 2>/dev/null | grep -E "mResumedActivity|dat=" | head -6 >> out/spotify-auth.txt
 adb exec-out screencap -p > out/12-spotify-auth.png
