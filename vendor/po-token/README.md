@@ -41,3 +41,11 @@ the extractor appends `&pot=<token>` to the stream URL itself. So the route is:
    (for example in `Net.init()`), before any stream is resolved.
 5. Deps needed by the port: `androidx.webkit`, `io.reactivex.rxjava3:rxjava3-android`,
    `com.squareup.okio:okio`, `com.grack:nanojson`.
+
+## Build note
+
+`NewPipeExtractor v0.27.2` is compiled with Kotlin 2.5.0 metadata, and this project builds with
+Kotlin 2.2.21, so the build fails with "Module was compiled with an incompatible version of
+Kotlin" until the project's Kotlin (and therefore the Compose compiler plugin) is moved to
+2.5.0. The dependency is back on v0.27.1, which compiles, and `setPoTokenProvider` exists there
+as well. Try the upgrade in its own commit so a failure cannot block a release.
