@@ -77,3 +77,9 @@ adb shell dumpsys media_session > out/media_session.txt 2>&1 || true
 adb logcat -d -v brief > out/logcat.txt 2>&1 || true
 grep -iE "ExoPlayer|PlaybackException|MediaCodec|AudioTrack|AndroidRuntime|Watar" out/logcat.txt | tail -80 > out/errors.txt || true
 ls -la out
+
+# 4) Spotify screen: the row must not say the app is unconfigured
+open 11-spotify spotify 16
+adb shell uiautomator dump /sdcard/uis.xml >/dev/null 2>&1
+adb pull /sdcard/uis.xml out/ui-spotify.xml >/dev/null 2>&1
+grep -o 'text="[^"]*"' out/ui-spotify.xml | sed 's/text="//;s/"$//' | grep -v '^$' > out/spotify.txt || true
