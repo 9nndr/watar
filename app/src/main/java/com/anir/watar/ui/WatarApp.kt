@@ -102,9 +102,14 @@ sealed interface Route {
 fun WatarApp() {
     var accentIndex by remember { mutableIntStateOf(Prefs.accent) }
     val revision by Prefs.revision.collectAsState()
+    // Read here as well: the first-run screen has to recompose when the choice is stored,
+    // otherwise answering it leaves the app sitting on it.
+    @Suppress("UNUSED_EXPRESSION")
+    revision
     Strings.set(Prefs.lang)
     val appContext = LocalContext.current
-    if (!Prefs.onboarded && DebugNav.start == null && Prefs.debugScreen.isBlank()) {
+    val signedIn = com.anir.watar.data.SpotifyAuth.isSignedIn()
+    if (!Prefs.onboarded && !signedIn && DebugNav.start == null && Prefs.debugScreen.isBlank()) {
         WatarTheme(accentIndex) {
             val baseDensity = LocalDensity.current
             val startScale = (Prefs.uiScale / 100f).coerceIn(0.7f, 1.3f)
@@ -116,15 +121,22 @@ fun WatarApp() {
                     AppBackground()
                     Box(Modifier.fillMaxSize().statusBarsPadding()) {
                         StartScreen(
+                            autoClick = Prefs.debugStart,
                             onSpotify = {
-                                Prefs.source = "spotify"
-                                Prefs.onboarded = true
-                                Prefs.pendingRoute = "spotify"
-                                runCatching { com.anir.watar.data.SpotifyAuth.begin(appContext) }
+                                val opened = runCatching {
+                                    com.anir.watar.data.SpotifyAuth.begin(appContext)
+                                }.getOrDefault(false)
+                                if (opened) {
+                                    Prefs.source = "spotify"
+                                    Prefs.pendingRoute = "spotify"
+                                    Prefs.onboarded = true
+                                }
+                                opened
                             },
                             onYouTube = {
                                 Prefs.source = "youtube"
                                 Prefs.onboarded = true
+                                true
                             },
                         )
                     }
