@@ -1,5 +1,8 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.fmtFoundNoMatch
+import com.anir.watar.ui.i18n.fmtMatched
+import com.anir.watar.ui.i18n.fmtSongsWithOwner
 import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -77,7 +80,7 @@ fun SpotifyScreen(
         liked = likedRaw.mapNotNull { SpotifyApi.match(it) }
         recents = SpotifyApi.recentlyPlayed().mapNotNull { SpotifyApi.match(it) }
         artists = SpotifyApi.followedArtists()
-        if (likedRaw.isNotEmpty() && liked.isEmpty()) message = "لقينا ${likedRaw.size} أغنية بس مفيش مقابل ليها على يوتيوب"
+        if (likedRaw.isNotEmpty() && liked.isEmpty()) message = fmtFoundNoMatch(likedRaw.size)
         loading = false
     }
 
@@ -176,7 +179,7 @@ fun SpotifyScreen(
                 )
                 Spacer(Modifier.weight(1f))
                 Text(
-                    "${playlistTracks.count { it.second != null }} من ${playlistTracks.size} لها مقابل",
+                    fmtMatched(playlistTracks.count { it.second != null }, playlistTracks.size),
                     style = MaterialTheme.typography.labelSmall,
                     color = Palette.textFaint,
                 )
@@ -257,7 +260,7 @@ fun SpotifyScreen(
                             Column(Modifier.weight(1f)) {
                                 Text(playlist.name, style = MaterialTheme.typography.titleMedium, color = Palette.text, maxLines = 1)
                                 Text(
-                                    "${playlist.count} أغنية · ${playlist.owner}",
+                                    fmtSongsWithOwner(playlist.count, playlist.owner),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = Palette.textDim,
                                     maxLines = 1,
