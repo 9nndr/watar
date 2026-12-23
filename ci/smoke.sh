@@ -6,6 +6,17 @@ adb install -r -g "$APK"
 
 shot() { adb exec-out screencap -p > "out/$1.png"; }
 
+# 0) first launch with no extras: the start screen, Arabic then English
+adb shell pm clear com.anir.watar >/dev/null 2>&1 || true
+adb shell am start -n com.anir.watar/.MainActivity
+sleep 14
+shot 13-start-ar
+adb shell pm clear com.anir.watar >/dev/null 2>&1 || true
+adb shell am start -n com.anir.watar/.MainActivity --es watar_debug_lang en
+sleep 14
+shot 14-start-en
+
+
 open() {
   # $1 = screenshot name, $2 = screen id the app understands, $3 = seconds to wait
   adb shell am force-stop com.anir.watar
