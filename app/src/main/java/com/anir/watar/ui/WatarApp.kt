@@ -106,7 +106,8 @@ fun WatarApp() {
         ) {
             @Suppress("UNUSED_EXPRESSION")
             revision
-            val first = when (DebugNav.start) {
+            val debugTarget = DebugNav.start ?: Prefs.debugScreen.takeIf { it.isNotBlank() }
+            val first = when (debugTarget) {
                 "equalizer" -> Route.Equalizer
                 "settings" -> Route.Settings
                 "library" -> Route.Library
@@ -118,7 +119,7 @@ fun WatarApp() {
                 else -> Route.Home
             }
             val stack = remember { mutableStateListOf<Route>(first) }
-            val openPlayer = remember { mutableStateOf(DebugNav.start == "player") }
+            val openPlayer = remember { mutableStateOf(debugTarget == "player") }
             androidx.compose.runtime.DisposableEffect(Unit) {
                 DebugNav.observe { screen ->
                     val target: Route? = when (screen) {

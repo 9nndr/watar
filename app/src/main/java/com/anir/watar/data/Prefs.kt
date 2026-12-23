@@ -141,6 +141,11 @@ object Prefs {
         get() = prefs.getString("search_history", "").orEmpty()
         set(value) = putString("search_history", value)
 
+    /** CI helper: the screen a test launch should open, kept across process restarts. */
+    var debugScreen: String
+        get() = prefs.getString("debug_screen", "").orEmpty()
+        set(value) = putString("debug_screen", value)
+
     var installPromptShown: Boolean
         get() = prefs.getBoolean("install_prompt", false)
         set(value) = putBool("install_prompt", value)

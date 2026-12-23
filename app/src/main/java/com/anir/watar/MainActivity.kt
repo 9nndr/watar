@@ -28,14 +28,18 @@ class MainActivity : ComponentActivity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 11)
         }
 
-        com.anir.watar.ui.DebugNav.set(intent.getStringExtra("watar_debug_screen"))
+        val debugScreen = intent.getStringExtra("watar_debug_screen")
+        if (debugScreen != null) com.anir.watar.data.Prefs.debugScreen = debugScreen
+        com.anir.watar.ui.DebugNav.set(debugScreen ?: com.anir.watar.data.Prefs.debugScreen.takeIf { it.isNotBlank() })
         handleDebugAudio(intent)
         setContent { WatarApp() }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        com.anir.watar.ui.DebugNav.set(intent.getStringExtra("watar_debug_screen"))
+        val debugScreen = intent.getStringExtra("watar_debug_screen")
+        if (debugScreen != null) com.anir.watar.data.Prefs.debugScreen = debugScreen
+        com.anir.watar.ui.DebugNav.set(debugScreen ?: com.anir.watar.data.Prefs.debugScreen.takeIf { it.isNotBlank() })
         handleDebugAudio(intent)
     }
 
