@@ -1,5 +1,8 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.fmtMinutes
+import com.anir.watar.ui.i18n.fmtSleepTimer
+import com.anir.watar.ui.i18n.fmtTracks
 import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -359,7 +362,7 @@ fun PlayerScreen(
                 }
                 if (state.sleepLabel.isNotBlank()) {
                     Text(
-                        "مؤقت النوم: ${state.sleepLabel}",
+                        fmtSleepTimer(state.sleepLabel),
                         style = MaterialTheme.typography.labelSmall,
                         color = accent.light,
                         modifier = Modifier.padding(bottom = 6.dp),
@@ -377,7 +380,7 @@ fun PlayerScreen(
                 Text(t("الطابور"), style = MaterialTheme.typography.titleLarge, color = Palette.text)
                 Spacer(Modifier.weight(1f))
                 Text(
-                    "${queue.size} مقطع",
+                    fmtTracks(queue.size),
                     style = MaterialTheme.typography.labelSmall,
                     color = Palette.textFaint,
                 )
@@ -482,7 +485,7 @@ fun PlayerScreen(
             Text(t("مؤقت النوم"), style = MaterialTheme.typography.titleLarge, color = Palette.text)
             Spacer(Modifier.height(6.dp))
             listOf(5, 10, 15, 30, 45, 60).forEach { minutes ->
-                SheetRow(Icons.Rounded.Timer, "$minutes دقيقة") {
+                SheetRow(Icons.Rounded.Timer, fmtMinutes(minutes)) {
                     PlayerHub.setSleepTimer(minutes)
                     showSleep = false
                 }
