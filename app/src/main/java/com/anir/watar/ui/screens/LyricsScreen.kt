@@ -1,5 +1,6 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.fmtLyricsFrom
 import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -161,7 +162,7 @@ fun LyricsScreen(onBack: () -> Unit) {
                     item {
                         Spacer(Modifier.height(30.dp))
                         Text(
-                            "الكلمات من ${data.source.ifBlank { "LRCLIB" }}",
+                            fmtLyricsFrom(data.source.ifBlank { "LRCLIB" }),
                             style = MaterialTheme.typography.labelSmall,
                             color = Palette.textFaint,
                         )
