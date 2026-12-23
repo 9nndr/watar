@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -22,6 +23,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -58,6 +60,22 @@ import com.anir.watar.ui.theme.WatarTheme
 object DebugNav {
     /** Set from an adb extra so CI can open a screen directly. */
     var start: String? = null
+        private set
+
+    private val listeners = mutableListOf<(String) -> Unit>()
+
+    fun set(screen: String?) {
+        start = screen
+        if (screen != null) listeners.toList().forEach { it(screen) }
+    }
+
+    fun observe(block: (String) -> Unit) {
+        listeners.add(block)
+    }
+
+    fun clearObservers() {
+        listeners.clear()
+    }
 }
 
 sealed interface Route {
@@ -100,8 +118,30 @@ fun WatarApp() {
                 else -> Route.Home
             }
             val stack = remember { mutableStateListOf<Route>(first) }
+            val openPlayer = remember { mutableStateOf(DebugNav.start == "player") }
+            androidx.compose.runtime.DisposableEffect(Unit) {
+                DebugNav.observe { screen ->
+                    val target: Route? = when (screen) {
+                        "equalizer" -> Route.Equalizer
+                        "settings" -> Route.Settings
+                        "library" -> Route.Library
+                        "search" -> Route.Search()
+                        "profile" -> Route.Profile
+                        "lyrics" -> Route.Lyrics
+                        "dj" -> Route.Dj
+                        "home" -> Route.Home
+                        else -> null
+                    }
+                    if (target != null) {
+                        stack.clear()
+                        stack.add(target)
+                    }
+                    if (screen == "player") openPlayer.value = true
+                }
+                onDispose { DebugNav.clearObservers() }
+            }
             val route = stack.last()
-            var playerOpen by remember { mutableStateOf(DebugNav.start == "player") }
+            var playerOpen by openPlayer
             var sheetTrack by remember { mutableStateOf<Track?>(null) }
             var creditsTrack by remember { mutableStateOf<Track?>(null) }
             val state by PlayerHub.state.collectAsState()
@@ -135,7 +175,7 @@ fun WatarApp() {
             Box(Modifier.fillMaxSize()) {
                 AppBackground()
 
-                Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().statusBarsPadding()) {
                     when (val current = route) {
                         is Route.Home -> HomeScreen(
                             onSearch = { push(Route.Search()) },

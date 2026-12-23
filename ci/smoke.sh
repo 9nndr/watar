@@ -21,6 +21,10 @@ adb shell am start -n com.anir.watar/.MainActivity \
   --es watar_debug_audio "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" \
   --es watar_debug_title "اختبار الصوت" --es watar_debug_screen player
 sleep 22
+adb shell uiautomator dump /sdcard/ui0.xml >/dev/null 2>&1
+adb pull /sdcard/ui0.xml out/ui-player.xml >/dev/null 2>&1
+python3 ci/tap.py out/ui-player.xml "اختبار" || true
+sleep 4
 shot 00-player
 adb shell dumpsys media_session | grep -E "state=PlaybackState|metadata|description=" | head -14 > out/playback_state.txt
 adb logcat -d -v brief | grep -E "Watar|ExoPlayerImpl|AudioTrack" | tail -30 >> out/playback_state.txt
