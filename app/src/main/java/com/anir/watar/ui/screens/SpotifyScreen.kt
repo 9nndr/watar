@@ -56,12 +56,15 @@ private fun SPOTIFY_TABS() = listOf(t("استكشف"), t("قوائمي"), t("أ�
 
 /** Seeds for the explore tab: each one is a Spotify search, never a YouTube one. */
 private fun SEEDS() = listOf(
-    t("هيت عربي") to "arabic pop",
-    t("راب عربي") to "arabic rap",
-    t("هادي") to "chill acoustic",
-    t("الثمانينات") to "80s hits",
-    t("للعمل") to "lofi work",
-    t("جديد") to "new music 2026",
+    t("عمرو دياب") to "Amr Diab",
+    t("فيروز") to "Fairuz",
+    t("عبد الحليم") to "Abdel Halim Hafez",
+    t("هيت عربي") to "arabic hits",
+    t("راب") to "arabic rap",
+    t("هادي") to "chill",
+    t("للتمرين") to "workout",
+    t("الثمانينات") to "80s",
+    t("جديد") to "new releases",
 )
 
 @Composable
@@ -100,6 +103,9 @@ fun SpotifyScreen(
         recents = SpotifyApi.recentlyPlayed().mapNotNull { SpotifyApi.match(it) }
         artists = SpotifyApi.followedArtists()
         if (likedRaw.isNotEmpty() && liked.isEmpty()) message = fmtFoundNoMatch(likedRaw.size)
+        if (playlists.isEmpty() && likedRaw.isEmpty() && SpotifyApi.lastStatus == 403) {
+            message = t("Spotify رفض الطلبات: حساب صاحب التطبيق لازم يكون Premium")
+        }
         loading = false
     }
 
@@ -114,7 +120,11 @@ fun SpotifyScreen(
         // Match once here, not in the list: matching is a YouTube search per track.
         explorePairs = found.map { it to SpotifyApi.match(it) }
         if (found.isEmpty() && exploreAlbums.isEmpty() && exploreArtists.isEmpty()) {
-            exploreNote = t("مفيش نتايج من Spotify للكلمة دي")
+            exploreNote = when (SpotifyApi.lastStatus) {
+                403 -> t("Spotify رفض البحث: حساب صاحب التطبيق لازم يكون Premium")
+                401 -> t("انتهت صلاحية تسجيل الدخول، سجّل تاني")
+                else -> t("مفيش نتايج للكلمة دي، جرّب مقترح تاني من اللي فوق")
+            }
         }
         exploring = false
     }
