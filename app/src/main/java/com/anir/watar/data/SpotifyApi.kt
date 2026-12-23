@@ -28,6 +28,14 @@ object SpotifyApi {
         val description: String = "",
     )
 
+    data class SpotAlbum(
+        val id: String,
+        val name: String,
+        val artist: String = "",
+        val thumb: String = "",
+        val count: Int = 0,
+    )
+
     data class SpotArtist(
         val id: String,
         val name: String,
@@ -53,6 +61,91 @@ object SpotifyApi {
             }
         }.getOrNull()
     }
+
+    /** Spotify search, tracks only. Everything shown on the Spotify side comes from here. */
+    suspend fun searchTracks(query: String, limit: Int = 20): List<SpotTrack> {
+        val json = get("/search?type=track&limit=" + limit + "&q=" + enc(query)) ?: return emptyList()
+        val items = json.optJSONObject("tracks")?.optJSONArray("items") ?: return emptyList()
+        val out = mutableListOf<SpotTrack>()
+        for (i in 0 until items.length()) {
+            val track = items.optJSONObject(i) ?: continue
+            toTrack(track)?.let { out.add(it) }
+        }
+        return out
+    }
+
+    /** Spotify search, albums only. */
+    suspend fun searchAlbums(query: String, limit: Int = 12): List<SpotAlbum> {
+        val json = get("/search?type=album&limit=" + limit + "&q=" + enc(query)) ?: return emptyList()
+        val items = json.optJSONObject("albums")?.optJSONArray("items") ?: return emptyList()
+        val out = mutableListOf<SpotAlbum>()
+        for (i in 0 until items.length()) {
+            val album = items.optJSONObject(i) ?: continue
+            out.add(
+                SpotAlbum(
+                    id = album.optString("id"),
+                    name = album.optString("name"),
+                    artist = album.optJSONArray("artists")?.optJSONObject(0)?.optString("name").orEmpty(),
+                    thumb = album.optJSONArray("images")?.optJSONObject(0)?.optString("url").orEmpty(),
+                    count = album.optInt("total_tracks", 0),
+                ),
+            )
+        }
+        return out.filter { it.id.isNotBlank() }
+    }
+
+    /** Spotify search, artists only. */
+    suspend fun searchArtists(query: String, limit: Int = 12): List<SpotArtist> {
+        val json = get("/search?type=artist&limit=" + limit + "&q=" + enc(query)) ?: return emptyList()
+        val items = json.optJSONObject("artists")?.optJSONArray("items") ?: return emptyList()
+        val out = mutableListOf<SpotArtist>()
+        for (i in 0 until items.length()) {
+            val artist = items.optJSONObject(i) ?: continue
+            out.add(
+                SpotArtist(
+                    id = artist.optString("id"),
+                    name = artist.optString("name"),
+                    thumb = artist.optJSONArray("images")?.optJSONObject(0)?.optString("url").orEmpty(),
+                    followers = artist.optJSONObject("followers")?.optInt("total", 0) ?: 0,
+                ),
+            )
+        }
+        return out.filter { it.id.isNotBlank() }
+    }
+
+    /** An artist's top tracks on Spotify, used by the explore tab. */
+    suspend fun artistTopTracks(id: String, market: String = "EG"): List<SpotTrack> {
+        val json = get("/artists/" + id + "/top-tracks?market=" + market) ?: return emptyList()
+        val items = json.optJSONArray("tracks") ?: return emptyList()
+        val out = mutableListOf<SpotTrack>()
+        for (i in 0 until items.length()) {
+            val track = items.optJSONObject(i) ?: continue
+            toTrack(track)?.let { out.add(it) }
+        }
+        return out
+    }
+
+    /** Spotify's new releases. Unavailable to apps created after 27 Nov 2024; returns null then. */
+    suspend fun newReleases(limit: Int = 12): List<SpotAlbum>? {
+        val json = get("/browse/new-releases?limit=" + limit) ?: return null
+        val items = json.optJSONObject("albums")?.optJSONArray("items") ?: return null
+        val out = mutableListOf<SpotAlbum>()
+        for (i in 0 until items.length()) {
+            val album = items.optJSONObject(i) ?: continue
+            out.add(
+                SpotAlbum(
+                    id = album.optString("id"),
+                    name = album.optString("name"),
+                    artist = album.optJSONArray("artists")?.optJSONObject(0)?.optString("name").orEmpty(),
+                    thumb = album.optJSONArray("images")?.optJSONObject(0)?.optString("url").orEmpty(),
+                    count = album.optInt("total_tracks", 0),
+                ),
+            )
+        }
+        return out
+    }
+
+    private fun enc(text: String): String = java.net.URLEncoder.encode(text, "UTF-8")
 
     suspend fun me(): String? {
         val json = get("/me") ?: return null
