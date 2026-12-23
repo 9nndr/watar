@@ -42,6 +42,11 @@ object Prefs {
         get() = prefs.getString("source", "") ?: ""
         set(value) = putString("source", value)
 
+    /** CI only: pretend the first screen was answered with this choice. */
+    var debugStart: String
+        get() = prefs.getString("debug_start", "") ?: ""
+        set(value) = putString("debug_start", value)
+
     /** A screen to open once on the next composition, then cleared. */
     var pendingRoute: String
         get() = prefs.getString("pending_route", "") ?: ""
