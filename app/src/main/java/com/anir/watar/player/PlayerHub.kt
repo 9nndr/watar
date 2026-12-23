@@ -325,7 +325,10 @@ object PlayerHub {
             val source = result.getOrNull()
             if (source == null) {
                 android.util.Log.e("Watar", "resolve failed for ${track.id}", result.exceptionOrNull())
-                state.update { it.copy(buffering = false, error = "تعذر تشغيل هذا المقطع، جرّب أغنية أخرى") }
+                val reason = (result.exceptionOrNull() as? Music.BlockedException)?.message
+                state.update {
+                    it.copy(buffering = false, error = reason ?: "تعذر تشغيل هذا المقطع، جرّب أغنية أخرى")
+                }
                 return@launch
             }
             runCatching {
