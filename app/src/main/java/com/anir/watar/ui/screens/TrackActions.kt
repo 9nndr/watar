@@ -1,5 +1,6 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.fmtDownloading
 import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -120,7 +121,7 @@ fun TrackActionsSheet(
             } else {
                 SheetRow(
                     Icons.Rounded.Download,
-                    if (percent != null) "جارٍ التنزيل $percent%" else "نزّل للاستماع بلا اتصال",
+                    if (percent != null) fmtDownloading(percent) else "نزّل للاستماع بلا اتصال",
                 ) {
                     scope.launch { Downloads.start(track) }
                 }
