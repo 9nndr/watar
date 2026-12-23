@@ -13,7 +13,7 @@ private fun fill(template: String, vararg args: Pair<String, Any?>): String {
 fun fmtSongs(n: Int) = fill("{n} أغنية", "n" to n)
 fun fmtTracks(n: Int) = fill("{n} مقطع", "n" to n)
 fun fmtFavorites(n: Int) = fill("{n} أغنية في المفضلة", "n" to n)
-fun fmtMinutes(n: Long) = fill("{n} دقيقة", "n" to n)
+fun fmtMinutes(n: Int) = fill("{n} دقيقة", "n" to n)
 fun fmtMix(name: String) = fill("ميكس {name}", "name" to name)
 fun fmtPodcast(query: String) = fill("بودكاست {q}", "q" to query)
 fun fmtFollowers(n: String) = fill("{n} متابع على يوتيوب", "n" to n)
