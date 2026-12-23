@@ -1,5 +1,7 @@
 package com.anir.watar.player
 
+import com.anir.watar.ui.i18n.fmtMinutes
+import com.anir.watar.ui.i18n.fmtPlayError
 import com.anir.watar.ui.i18n.t
 import android.content.Context
 import android.net.Uri
@@ -136,7 +138,7 @@ object PlayerHub {
                             403, 410 -> t("يوتيوب رفض رابط البث (403). المصدر محتاج توكن تشغيل، مش مشكلة في المقطع.")
                             404 -> t("المقطع مش موجود على المصدر")
                             null -> t("تعذر تشغيل هذا المقطع")
-                            else -> "تعذر تشغيل هذا المقطع (خطأ $http)"
+                            else -> fmtPlayError(http)
                         },
                     )
                 }
@@ -483,7 +485,7 @@ object PlayerHub {
             return
         }
         val until = System.currentTimeMillis() + minutes * 60_000L
-        state.update { it.copy(sleepAtMs = until, sleepLabel = "$minutes دقيقة") }
+        state.update { it.copy(sleepAtMs = until, sleepLabel = fmtMinutes(minutes)) }
         sleepJob = scope.launch {
             delay(minutes * 60_000L)
             exo?.pause()
