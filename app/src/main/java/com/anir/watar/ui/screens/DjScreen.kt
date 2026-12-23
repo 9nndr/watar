@@ -1,5 +1,7 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.fmtPicked
+import com.anir.watar.ui.i18n.fmtSet
 import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -121,7 +123,7 @@ fun DjScreen(
                                         runCatching { Music.songs(request, 20) }.getOrDefault(emptyList()),
                                     )
                                     loading = false
-                                    lastLine = "اخترت لك ${found.size} مقطع"
+                                    lastLine = fmtPicked(found.size)
                                 }
                             }
                         },
@@ -171,7 +173,7 @@ fun DjScreen(
                 Box(
                     Modifier.glass(radius = 50.dp).clickable {
                         onPlay(found, 0)
-                        lastLine = "شغّلنا مجموعة من ${found.size} مقطع"
+                        lastLine = fmtSet(found.size)
                     }.padding(horizontal = 14.dp, vertical = 7.dp),
                 ) {
                     Text(t("شغّل الكل"), style = MaterialTheme.typography.labelLarge, color = accent.light)
