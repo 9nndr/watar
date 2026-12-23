@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Density
@@ -55,6 +56,8 @@ import com.anir.watar.ui.screens.ProfileScreen
 import com.anir.watar.ui.screens.SearchScreen
 import com.anir.watar.ui.screens.SpotifyScreen
 import com.anir.watar.ui.screens.SettingsScreen
+import com.anir.watar.ui.screens.StartScreen
+import com.anir.watar.ui.i18n.Strings
 import com.anir.watar.ui.screens.TrackActionsSheet
 import com.anir.watar.ui.theme.WatarTheme
 
@@ -99,11 +102,42 @@ sealed interface Route {
 fun WatarApp() {
     var accentIndex by remember { mutableIntStateOf(Prefs.accent) }
     val revision by Prefs.revision.collectAsState()
+    Strings.set(Prefs.lang)
+    val appContext = LocalContext.current
+    if (!Prefs.onboarded && DebugNav.start == null && Prefs.debugScreen.isBlank()) {
+        WatarTheme(accentIndex) {
+            val baseDensity = LocalDensity.current
+            val startScale = (Prefs.uiScale / 100f).coerceIn(0.7f, 1.3f)
+            CompositionLocalProvider(
+                LocalLayoutDirection provides if (Prefs.lang.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                LocalDensity provides Density(baseDensity.density * startScale, baseDensity.fontScale),
+            ) {
+                Box(Modifier.fillMaxSize()) {
+                    AppBackground()
+                    Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                        StartScreen(
+                            onSpotify = {
+                                Prefs.source = "spotify"
+                                Prefs.onboarded = true
+                                Prefs.pendingRoute = "spotify"
+                                runCatching { com.anir.watar.data.SpotifyAuth.begin(appContext) }
+                            },
+                            onYouTube = {
+                                Prefs.source = "youtube"
+                                Prefs.onboarded = true
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
     WatarTheme(accentIndex) {
         val baseDensity = LocalDensity.current
         val scale = (Prefs.uiScale / 100f).coerceIn(0.7f, 1.3f)
         CompositionLocalProvider(
-            LocalLayoutDirection provides LayoutDirection.Rtl,
+            LocalLayoutDirection provides if (Prefs.lang.rtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
             LocalDensity provides Density(baseDensity.density * scale, baseDensity.fontScale),
         ) {
             @Suppress("UNUSED_EXPRESSION")
@@ -121,7 +155,12 @@ fun WatarApp() {
                 "player" -> Route.Home
                 else -> Route.Home
             }
-            val stack = remember { mutableStateListOf<Route>(first) }
+            val pending = remember { Prefs.pendingRoute.also { if (it.isNotBlank()) Prefs.pendingRoute = "" } }
+            val stack = remember {
+                mutableStateListOf<Route>(
+                    if (pending == "spotify") Route.Spotify else first,
+                )
+            }
             val openPlayer = remember { mutableStateOf(debugTarget == "player") }
             androidx.compose.runtime.DisposableEffect(Unit) {
                 DebugNav.observe { screen ->

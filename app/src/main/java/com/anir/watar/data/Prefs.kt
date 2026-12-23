@@ -25,6 +25,32 @@ object Prefs {
     private fun putString(key: String, value: String) = prefs.edit().putString(key, value).apply().also { bump() }
     private fun putLong(key: String, value: Long) = prefs.edit().putLong(key, value).apply().also { bump() }
 
+
+    // ------------------------------------------------------------ language
+
+    /** Empty means "follow the phone". */
+    var langCode: String
+        get() = prefs.getString("lang", "") ?: ""
+        set(value) = putString("lang", value)
+
+    val lang: Lang
+        get() = if (langCode.isBlank()) Lang.deviceDefault() else Lang.from(langCode)
+
+    /** Which catalogue the first screen chose: "spotify" or "youtube". */
+    var source: String
+        get() = prefs.getString("source", "") ?: ""
+        set(value) = putString("source", value)
+
+    /** A screen to open once on the next composition, then cleared. */
+    var pendingRoute: String
+        get() = prefs.getString("pending_route", "") ?: ""
+        set(value) = putString("pending_route", value)
+
+    /** False until the first screen has been answered once. */
+    var onboarded: Boolean
+        get() = prefs.getBoolean("onboarded", false)
+        set(value) = putBool("onboarded", value)
+
     // ---------------------------------------------------------------- look
 
     var accent: Int

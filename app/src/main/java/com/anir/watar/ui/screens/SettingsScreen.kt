@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -136,6 +137,28 @@ fun SettingsScreen(
             "حساب Spotify",
             com.anir.watar.data.SpotifyAuth.session.value?.account?.ifBlank { "متصل" } ?: "غير متصل",
             onClick = onSpotify,
+        )
+
+        Group("اللغة")
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+            Text(
+                "الافتراضي إن التطبيق يتبع لغة الجهاز، وتقدر تثبّت لغة هنا.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Palette.textFaint,
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                LangChips(LocalAccent.current.light)
+            }
+        }
+        NavRow(
+            Icons.Rounded.Language,
+            "شاشة البداية",
+            "اختار تسجيل Spotify أو المتابعة من غير حساب",
+            onClick = { Prefs.onboarded = false },
         )
 
         Group("المعادل")
