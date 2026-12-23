@@ -47,6 +47,8 @@ object PlayerHub {
         val queueSize: Int = 0,
         val radio: Boolean = false,
         val quality: String = "",
+        val availableKbps: List<Int> = emptyList(),
+        val qualityNote: String = "",
         val sleepAtMs: Long = 0L,
         val sleepLabel: String = "",
         val downloading: Boolean = false,
@@ -291,7 +293,7 @@ object PlayerHub {
             val result = runCatching {
                 Music.resolve(
                     track,
-                    high = Prefs.highQuality,
+                    targetKbps = Prefs.qualityKbps,
                     withVideo = Prefs.canvas && track.video,
                 )
             }
@@ -312,6 +314,8 @@ object PlayerHub {
                         buffering = false,
                         durationMs = if (source.durationMs > 0) source.durationMs else it.durationMs,
                         quality = source.qualityLabel,
+                        availableKbps = source.availableKbps,
+                        qualityNote = source.note,
                         video = source.hasVideo,
                     )
                 }
@@ -376,6 +380,18 @@ object PlayerHub {
     fun seekTo(ms: Long) {
         exo?.seekTo(ms.coerceAtLeast(0L))
         state.update { it.copy(positionMs = ms) }
+    }
+
+    /** Switches the stream tier for the current song and every song after it. */
+    fun setQuality(kbps: Int) {
+        Prefs.qualityKbps = kbps
+        val position = exo?.currentPosition ?: 0L
+        val playing = exo?.isPlaying == true
+        load(currentIndex, autoPlay = playing)
+        scope.launch {
+            delay(700)
+            if (position > 0) exo?.seekTo(position)
+        }
     }
 
     fun setShuffle(value: Boolean) {

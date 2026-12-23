@@ -97,6 +97,7 @@ fun PlayerScreen(
     val queue by PlayerHub.queueState.collectAsState()
     var showQueue by remember { mutableStateOf(false) }
     var showSleep by remember { mutableStateOf(false) }
+    var showQuality by remember { mutableStateOf(false) }
     val track = state.track
     var lyrics by remember { mutableStateOf<LyricsDoc?>(null) }
     var downloading by remember { mutableStateOf(false) }
@@ -130,19 +131,20 @@ fun PlayerScreen(
             ) {
                 GlassIconButton(Icons.Rounded.ArrowDownward, "إغلاق", onClick = onClose)
                 Spacer(Modifier.weight(1f))
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.clickable { showQuality = true },
+                ) {
                     Text(
                         "يُشغَّل الآن",
                         style = MaterialTheme.typography.labelSmall,
                         color = Palette.textFaint,
                     )
-                    if (state.quality.isNotBlank()) {
-                        Text(
-                            state.quality,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = accent.light,
-                        )
-                    }
+                    Text(
+                        if (state.quality.isNotBlank()) state.quality else "الجودة",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = accent.light,
+                    )
                 }
                 Spacer(Modifier.weight(1f))
                 GlassIconButton(Icons.Rounded.MoreVert, "المزيد", onClick = { track?.let(onMore) })
@@ -428,6 +430,40 @@ fun PlayerScreen(
                         )
                     }
                 }
+            }
+        }
+    }
+
+    if (showQuality) {
+        WatarSheet(onDismiss = { showQuality = false }) {
+            Text("جودة الصوت", style = MaterialTheme.typography.titleLarge, color = Palette.text)
+            if (state.availableKbps.isNotEmpty()) {
+                Text(
+                    "المتاح لهذا المقطع: " + state.availableKbps.joinToString(" · ") { "$it kbps" },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Palette.textFaint,
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            SheetRow(Icons.Rounded.GraphicEq, if (Prefs.qualityKbps == 0) "✓ تلقائي (أعلى متاح)" else "تلقائي (أعلى متاح)") {
+                PlayerHub.setQuality(0)
+                showQuality = false
+            }
+            com.anir.watar.data.Music.LADDER.forEach { kbps ->
+                SheetRow(
+                    Icons.Rounded.GraphicEq,
+                    (if (Prefs.qualityKbps == kbps) "✓ " else "") + "$kbps kbps",
+                ) {
+                    PlayerHub.setQuality(kbps)
+                    showQuality = false
+                }
+            }
+            if (state.qualityNote.isNotBlank()) {
+                Text(
+                    state.qualityNote,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = accent.light,
+                )
             }
         }
     }

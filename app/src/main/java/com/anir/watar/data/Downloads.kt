@@ -35,7 +35,7 @@ object Downloads {
         busy.value = busy.value + track.key
         progress.value = progress.value + (track.key to 0)
         try {
-            val source = Music.downloadUrl(track) ?: return@withContext null
+            val source = Music.downloadUrl(track, Prefs.qualityKbps) ?: return@withContext null
             val (url, mime) = source
             val ext = when {
                 mime.contains("webm") -> "webm"

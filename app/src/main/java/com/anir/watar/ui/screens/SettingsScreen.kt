@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -93,13 +94,29 @@ fun SettingsScreen(
         }
 
         Group("التشغيل")
-        SegmentedRow(
-            label = "جودة الصوت",
-            options = listOf("عالي", "موفر"),
-            selected = if (Prefs.highQuality) 0 else 1,
-            onSelect = { Prefs.highQuality = it == 0 },
-            hint = "عالي يختار أعلى بث صوتي متاح، وموفر يختار الأخف.",
-        )
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+            Text("جودة الصوت", style = MaterialTheme.typography.bodyLarge, color = Palette.text)
+            Spacer(Modifier.height(6.dp))
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Chip("تلقائي", Prefs.qualityKbps == 0) {
+                    Prefs.qualityKbps = 0
+                }
+                com.anir.watar.data.Music.LADDER.forEach { kbps ->
+                    Chip("$kbps", Prefs.qualityKbps == kbps) {
+                        Prefs.qualityKbps = kbps
+                    }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "من أقل بث متاح لأعلى واحد. لو المستوى المطلوب مش موجود للمقطع، بنشغّل الأقرب ونقولك.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Palette.textFaint,
+            )
+        }
         ToggleRow("التشغيل التلقائي", "يُكمل بمقاطع مشابهة لما ينتهي الطابور", Prefs.autoRadio) { Prefs.autoRadio = it }
         ToggleRow("عشوائي عند البدء", "يبدأ التشغيل عشوائيًا", Prefs.shuffleOnStart) { Prefs.shuffleOnStart = it }
         ToggleRow("انتقال ناعم", "خفض ورفع الصوت بين المقاطع", Prefs.fade) { Prefs.fade = it }

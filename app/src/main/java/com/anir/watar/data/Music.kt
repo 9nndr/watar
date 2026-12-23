@@ -195,10 +195,15 @@ object Music {
         val bitrate: Int = 0,
         val qualityLabel: String = "",
         val hasVideo: Boolean = false,
+        val availableKbps: List<Int> = emptyList(),
+        val note: String = "",
     )
 
+    /** The ladder the setting offers, in kbps. */
+    val LADDER = listOf(48, 64, 96, 128, 160, 192, 256, 320)
+
     /** Resolves a playable source. [high] picks the best audio bitrate, otherwise the lowest. */
-    suspend fun resolve(track: Track, high: Boolean = true, withVideo: Boolean = false): AudioSource = io {
+    suspend fun resolve(track: Track, targetKbps: Int = 0, withVideo: Boolean = false): AudioSource = io {
         val info = runCatching { StreamInfo.getInfo(service, track.url) }.getOrElse { error ->
             android.util.Log.e("Watar", "StreamInfo failed for ${track.id}", error)
             throw error
@@ -225,17 +230,30 @@ object Music {
             it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && !it.content.isNullOrBlank()
         }
         val mapped = audio.mapNotNull(::toAudio).sortedBy { it.bitrate }
-        val ordered = if (high) mapped.reversed() else mapped
+        val availableKbps = mapped.map { (it.bitrate / 1000).coerceAtLeast(1) }.distinct()
+        val ordered = mapped.reversed()
+        val chosen = if (targetKbps <= 0) mapped.lastOrNull() else mapped.minByOrNull {
+            kotlin.math.abs(it.bitrate / 1000 - targetKbps)
+        }
+        val actualKbps = (chosen?.bitrate ?: 0) / 1000
+        val note = when {
+            targetKbps <= 0 || chosen == null -> ""
+            actualKbps == targetKbps -> ""
+            actualKbps < targetKbps -> "المتاح لهذا المقطع حتى $actualKbps kbps، شغّلنا الأقرب"
+            else -> "المتاح لهذا المقطع يبدأ من $actualKbps kbps، شغّلنا الأقرب"
+        }
 
-        if (ordered.isNotEmpty()) {
-            val best = ordered.first()
+        if (mapped.isNotEmpty() && chosen != null) {
+            val best = chosen
             val manifest = Dash.audio(durationMs / 1000L, ordered)
             if (manifest != null) {
                 return@io AudioSource(
                     dash = manifest,
                     durationMs = durationMs,
                     bitrate = best.bitrate,
-                    qualityLabel = qualityLabel(best.bitrate),
+                    qualityLabel = "$actualKbps kbps",
+                    availableKbps = availableKbps,
+                    note = note,
                 )
             }
             return@io AudioSource(
@@ -243,7 +261,9 @@ object Music {
                 mime = best.mime,
                 durationMs = durationMs,
                 bitrate = best.bitrate,
-                qualityLabel = qualityLabel(best.bitrate),
+                qualityLabel = "$actualKbps kbps",
+                availableKbps = availableKbps,
+                note = note,
             )
         }
 
@@ -260,11 +280,14 @@ object Music {
     }
 
     /** A progressive audio URL for downloading, without DASH range tricks. */
-    suspend fun downloadUrl(track: Track): Pair<String, String>? = io {
+    suspend fun downloadUrl(track: Track, targetKbps: Int = 0): Pair<String, String>? = io {
         val info = runCatching { StreamInfo.getInfo(service, track.url) }.getOrNull() ?: return@io null
         val audio = info.audioStreams.filter {
             !it.content.isNullOrBlank()
-        }.maxByOrNull { it.averageBitrate }
+        }.let { streams ->
+            if (targetKbps <= 0) streams.maxByOrNull { it.averageBitrate }
+            else streams.minByOrNull { kotlin.math.abs(it.averageBitrate - targetKbps) }
+        }
         if (audio != null) {
             return@io (audio.content ?: return@io null) to (audio.format?.mimeType ?: "audio/mp4")
         }
@@ -274,12 +297,7 @@ object Music {
         (muxed.content ?: return@io null) to (muxed.format?.mimeType ?: "video/mp4")
     }
 
-    private fun qualityLabel(bitrate: Int): String = when {
-        bitrate >= 200000 -> "عالي جدًا"
-        bitrate >= 120000 -> "عالي"
-        bitrate >= 70000 -> "متوسط"
-        else -> "موفر"
-    }
+
 
     // ----------------------------------------------------------------- mapping
 

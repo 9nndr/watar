@@ -57,9 +57,10 @@ object Prefs {
 
     // ------------------------------------------------------------ playback
 
-    var highQuality: Boolean
-        get() = prefs.getBoolean("high_quality", true)
-        set(value) = putBool("high_quality", value)
+    /** Target bitrate in kbps, 0 meaning the best the track offers. */
+    var qualityKbps: Int
+        get() = prefs.getInt("quality_kbps", 0)
+        set(value) = putInt("quality_kbps", value)
 
     var autoRadio: Boolean
         get() = prefs.getBoolean("auto_radio", true)
