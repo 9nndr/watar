@@ -1,5 +1,10 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.fmtCacheLimit
+import com.anir.watar.ui.i18n.fmtDownloading
+import com.anir.watar.ui.i18n.fmtTracks
+import com.anir.watar.ui.i18n.fmtUpdate
+import com.anir.watar.ui.i18n.fmtUsage
 import com.anir.watar.ui.i18n.t
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -220,7 +225,7 @@ fun SettingsScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(t("حد الكاش"), style = MaterialTheme.typography.labelLarge, color = Palette.textDim)
                 Spacer(Modifier.weight(1f))
-                Text("${Prefs.cacheLimitMb} م.ب", style = MaterialTheme.typography.labelLarge, color = accent.light)
+                Text(fmtCacheLimit(Prefs.cacheLimitMb), style = MaterialTheme.typography.labelLarge, color = accent.light)
             }
             Slider(
                 value = Prefs.cacheLimitMb.toFloat(),
@@ -229,7 +234,7 @@ fun SettingsScreen(
                 colors = SliderDefaults.colors(thumbColor = accent.light, activeTrackColor = accent.deep),
             )
             Text(
-                "المستخدم الآن ${Downloads.cacheBytes() / (1024 * 1024)} م.ب من الكاش، و${Downloads.totalBytes() / (1024 * 1024)} م.ب تنزيلات.",
+                fmtUsage(Downloads.cacheBytes() / (1024 * 1024), Downloads.totalBytes() / (1024 * 1024)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Palette.textFaint,
             )
@@ -237,7 +242,7 @@ fun SettingsScreen(
         NavRow(Icons.Rounded.Delete, t("مسح الكاش"), t("الصوت المنزّل يبقى"), onClick = {
             Downloads.clearCache()
         })
-        NavRow(Icons.Rounded.CloudDownload, t("مسح كل التنزيلات"), "${Library.downloads.value.size} مقطع", onClick = {
+        NavRow(Icons.Rounded.CloudDownload, t("مسح كل التنزيلات"), fmtTracks(Library.downloads.value.size), onClick = {
             Downloads.clearAll()
         })
 
@@ -272,7 +277,7 @@ fun SettingsScreen(
 
     updateInfo?.let { info ->
         WatarSheet(onDismiss = { updateInfo = null }) {
-            Text("تحديث ${info.version}", style = MaterialTheme.typography.titleLarge, color = Palette.text)
+            Text(fmtUpdate(info.version), style = MaterialTheme.typography.titleLarge, color = Palette.text)
             Spacer(Modifier.height(8.dp))
             Text(
                 info.notes.take(600).ifBlank { t("إصدار جديد من وتر.") },
@@ -281,7 +286,7 @@ fun SettingsScreen(
             )
             Spacer(Modifier.height(14.dp))
             if (downloadPercent >= 0) {
-                Text("جارٍ التنزيل $downloadPercent%", style = MaterialTheme.typography.labelLarge, color = accent.light)
+                Text(fmtDownloading(downloadPercent), style = MaterialTheme.typography.labelLarge, color = accent.light)
             }
             Box(
                 Modifier.fillMaxWidth().glass(radius = 50.dp).clickable {
