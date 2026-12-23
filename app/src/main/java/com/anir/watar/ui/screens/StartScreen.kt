@@ -55,27 +55,27 @@ fun StartScreen(
             .padding(horizontal = 20.dp, vertical = 26.dp),
     ) {
         Spacer(Modifier.height(26.dp))
-        Text(t("وتر"), style = MaterialTheme.typography.displaySmall, color = Palette.text)
+        Text(t(t("وتر")), style = MaterialTheme.typography.displaySmall, color = Palette.text)
         Spacer(Modifier.height(8.dp))
         Text(
-            t("موسيقاك كلها في مكان واحد. اختار تبدأ إزاي، وتقدر تغيّر في أي وقت من الإعدادات."),
+            t(t("موسيقاك كلها في مكان واحد. اختار تبدأ إزاي، وتقدر تغيّر في أي وقت من الإعدادات.")),
             style = MaterialTheme.typography.bodyLarge,
             color = Palette.textDim,
         )
         Spacer(Modifier.height(26.dp))
 
         ChoiceCard(
-            title = t("التسجيل بحساب Spotify"),
-            body = t("قوائمك وأغانيك المحفوظة والفنانين اللي بتتابعهم، وكلها تتشغل من يوتيوب ميوزيك."),
-            badge = if (signedIn) t("متصل بالفعل") else null,
+            title = t(t("التسجيل بحساب Spotify")),
+            body = t(t("قوائمك وأغانيك المحفوظة والفنانين اللي بتتابعهم، وكلها تتشغل من يوتيوب ميوزيك.")),
+            badge = if (signedIn) t(t("متصل بالفعل")) else null,
             primary = true,
             accent = accent.light,
             onClick = onSpotify,
         )
         Spacer(Modifier.height(14.dp))
         ChoiceCard(
-            title = t("المتابعة من غير تسجيل"),
-            body = t("يوتيوب ميوزيك مباشرة: بحث وتشغيل وتحميل من غير أي حساب."),
+            title = t(t("المتابعة من غير تسجيل")),
+            body = t(t("يوتيوب ميوزيك مباشرة: بحث وتشغيل وتحميل من غير أي حساب.")),
             badge = null,
             primary = false,
             accent = accent.light,
@@ -88,12 +88,12 @@ fun StartScreen(
                 Modifier.fillMaxWidth().clickable { onSkip() }.padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(t("إلغاء"), style = MaterialTheme.typography.labelLarge, color = Palette.textFaint)
+                Text(t(t("إلغاء")), style = MaterialTheme.typography.labelLarge, color = Palette.textFaint)
             }
         }
 
         Spacer(Modifier.height(24.dp))
-        Text(t("اللغة"), style = MaterialTheme.typography.titleMedium, color = Palette.text)
+        Text(t(t("اللغة")), style = MaterialTheme.typography.titleMedium, color = Palette.text)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             LangChips(accent.light)
@@ -114,7 +114,7 @@ fun LangChips(accent: Color) {
             .padding(horizontal = 14.dp, vertical = 9.dp),
     ) {
         Text(
-            t("لغة الجهاز"),
+            t(t("لغة الجهاز")),
             style = MaterialTheme.typography.labelLarge,
             color = if (system) Palette.text else Palette.textDim,
         )

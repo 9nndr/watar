@@ -1,5 +1,6 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -93,26 +94,26 @@ fun TrackActionsSheet(
         }
         Spacer(Modifier.height(8.dp))
         if (!showPlaylists) {
-            SheetRow(Icons.Rounded.QueuePlayNext, "شغّل التالي") {
+            SheetRow(Icons.Rounded.QueuePlayNext, t("شغّل التالي")) {
                 PlayerHub.playNext(listOf(track))
                 onDismiss()
             }
-            SheetRow(Icons.Rounded.PlaylistPlay, "أضف إلى الطابور") {
+            SheetRow(Icons.Rounded.PlaylistPlay, t("أضف إلى الطابور")) {
                 PlayerHub.enqueue(listOf(track))
                 onDismiss()
             }
-            SheetRow(Icons.Rounded.PlaylistAdd, "أضف إلى قائمة") {
+            SheetRow(Icons.Rounded.PlaylistAdd, t("أضف إلى قائمة")) {
                 showPlaylists = true
             }
             SheetRow(
                 if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                if (favorite) "إزالة من المفضلة" else "أضف إلى المفضلة",
+                if (favorite) t("إزالة من المفضلة") else t("أضف إلى المفضلة"),
             ) {
                 Library.toggleFavorite(track)
                 onDismiss()
             }
             if (downloaded) {
-                SheetRow(Icons.Rounded.DownloadDone, "احذف التنزيل") {
+                SheetRow(Icons.Rounded.DownloadDone, t("احذف التنزيل")) {
                     Downloads.delete(track)
                     onDismiss()
                 }
@@ -125,13 +126,13 @@ fun TrackActionsSheet(
                 }
             }
             if (track.artist.isNotBlank()) {
-                SheetRow(Icons.Rounded.Person, "اذهب إلى الفنان") {
+                SheetRow(Icons.Rounded.Person, t("اذهب إلى الفنان")) {
                     onDismiss()
                     onArtist(track.artist)
                 }
             }
             if (track.album.isNotBlank()) {
-                SheetRow(Icons.Rounded.Album, "اذهب إلى الألبوم") {
+                SheetRow(Icons.Rounded.Album, t("اذهب إلى الألبوم")) {
                     onDismiss()
                     onAlbum(
                         AlbumRef(
@@ -143,23 +144,23 @@ fun TrackActionsSheet(
                     )
                 }
             }
-            SheetRow(Icons.Rounded.Info, "معلومات المقطع") {
+            SheetRow(Icons.Rounded.Info, t("معلومات المقطع")) {
                 onDismiss()
                 onCredits(track)
             }
-            SheetRow(Icons.Rounded.Share, "مشاركة الرابط") {
+            SheetRow(Icons.Rounded.Share, t("مشاركة الرابط")) {
                 val link = if (track.local) track.localUri else track.url
                 val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
                     type = "text/plain"
                     putExtra(android.content.Intent.EXTRA_TEXT, "${track.title} — ${track.artist}\n$link")
                 }
                 runCatching {
-                    context.startActivity(android.content.Intent.createChooser(intent, "مشاركة"))
+                    context.startActivity(android.content.Intent.createChooser(intent, t("مشاركة")))
                 }
                 onDismiss()
             }
         } else {
-            Text("أضف إلى قائمة", style = MaterialTheme.typography.titleMedium, color = Palette.text)
+            Text(t("أضف إلى قائمة"), style = MaterialTheme.typography.titleMedium, color = Palette.text)
             Spacer(Modifier.height(8.dp))
             LazyColumn(Modifier.height(240.dp)) {
                 items(playlists) { playlist ->
@@ -190,7 +191,7 @@ fun TrackActionsSheet(
             OutlinedTextField(
                 value = newPlaylist,
                 onValueChange = { newPlaylist = it },
-                placeholder = { Text("قائمة جديدة", color = Palette.textFaint) },
+                placeholder = { Text(t("قائمة جديدة"), color = Palette.textFaint) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -203,7 +204,7 @@ fun TrackActionsSheet(
                 trailingIcon = {
                     Icon(
                         Icons.Rounded.Add,
-                        "إنشاء",
+                        t("إنشاء"),
                         tint = accent.light,
                         modifier = Modifier.clickable {
                             if (newPlaylist.isNotBlank()) {
@@ -223,18 +224,18 @@ fun TrackActionsSheet(
 @Composable
 fun CreditsSheet(track: Track, onDismiss: () -> Unit) {
     WatarSheet(onDismiss = onDismiss) {
-        Text("معلومات المقطع", style = MaterialTheme.typography.titleLarge, color = Palette.text)
+        Text(t("معلومات المقطع"), style = MaterialTheme.typography.titleLarge, color = Palette.text)
         Spacer(Modifier.height(10.dp))
-        InfoRow("الاسم", track.title)
-        InfoRow("الفنان", track.artist.ifBlank { "غير معروف" })
-        if (track.album.isNotBlank()) InfoRow("الألبوم", track.album)
-        InfoRow("المدة", formatDuration(track.durationSec))
-        InfoRow("المصدر", if (track.local) "ملف على الجهاز" else "يوتيوب ميوزيك")
-        if (track.year > 0) InfoRow("السنة", "${track.year}")
-        if (track.id.isNotBlank() && !track.local) InfoRow("المعرّف", track.id)
+        InfoRow(t("الاسم"), track.title)
+        InfoRow(t("الفنان"), track.artist.ifBlank { t("غير معروف") })
+        if (track.album.isNotBlank()) InfoRow(t("الألبوم"), track.album)
+        InfoRow(t("المدة"), formatDuration(track.durationSec))
+        InfoRow(t("المصدر"), if (track.local) t("ملف على الجهاز") else t("يوتيوب ميوزيك"))
+        if (track.year > 0) InfoRow(t("السنة"), "${track.year}")
+        if (track.id.isNotBlank() && !track.local) InfoRow(t("المعرّف"), track.id)
         Spacer(Modifier.height(10.dp))
         Text(
-            "بيانات المقطع تأتي من المصدر. لا توجد كريدتس استوديو لأن المصدر لا يوفرها.",
+            t("بيانات المقطع تأتي من المصدر. لا توجد كريدتس استوديو لأن المصدر لا يوفرها."),
             style = MaterialTheme.typography.bodyMedium,
             color = Palette.textFaint,
         )

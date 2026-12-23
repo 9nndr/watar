@@ -1,5 +1,6 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.t
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -75,8 +76,8 @@ import com.anir.watar.ui.theme.LocalAccent
 import com.anir.watar.ui.theme.Palette
 import kotlinx.coroutines.launch
 
-private val LIB_TABS = listOf("قوائم", "مفضلة", "ألبومات", "سجل", "تنزيلات", "ملفات", "متابعون")
-private val SORTS = listOf("الأحدث", "أُضيف", "أبجدي", "المنشئ")
+private fun LIB_TABS() = listOf(t("قوائم"), t("مفضلة"), t("ألبومات"), t("سجل"), t("تنزيلات"), t("ملفات"), t("متابعون"))
+private fun SORTS() = listOf(t("الأحدث"), t("أُضيف"), t("أبجدي"), t("المنشئ"))
 
 @Composable
 fun LibraryScreen(
@@ -135,11 +136,11 @@ fun LibraryScreen(
                 Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("المكتبة", style = MaterialTheme.typography.displayLarge, color = Palette.text)
+                Text(t("المكتبة"), style = MaterialTheme.typography.displayLarge, color = Palette.text)
                 Spacer(Modifier.weight(1f))
-                GlassIconButton(Icons.Rounded.CreateNewFolder, "مجلد جديد", onClick = { showFolder = true })
+                GlassIconButton(Icons.Rounded.CreateNewFolder, t("مجلد جديد"), onClick = { showFolder = true })
                 Spacer(Modifier.width(8.dp))
-                GlassIconButton(Icons.Rounded.Add, "قائمة جديدة", onClick = { showCreate = true })
+                GlassIconButton(Icons.Rounded.Add, t("قائمة جديدة"), onClick = { showCreate = true })
             }
         }
 
@@ -149,7 +150,7 @@ fun LibraryScreen(
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                    placeholder = { Text("ابحث في مكتبتك", color = Palette.textFaint) },
+                    placeholder = { Text(t("ابحث في مكتبتك"), color = Palette.textFaint) },
                     leadingIcon = { Icon(Icons.Rounded.Search, null, tint = Palette.textFaint, modifier = Modifier.size(18.dp)) },
                     singleLine = true,
                     shape = RoundedCornerShape(50),
@@ -175,7 +176,7 @@ fun LibraryScreen(
                     .padding(horizontal = 16.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                LIB_TABS.forEachIndexed { index, name -> Chip(name, tab == index) { tab = index } }
+                LIB_TABS().forEachIndexed { index, name -> Chip(name, tab == index) { tab = index } }
             }
         }
 
@@ -186,7 +187,7 @@ fun LibraryScreen(
             ) {
                 Icon(
                     if (Prefs.libraryView >= 2) Icons.Rounded.GridView else Icons.Rounded.ViewList,
-                    "طريقة العرض",
+                    t("طريقة العرض"),
                     tint = Palette.textDim,
                     modifier = Modifier.size(20.dp).clickable {
                         Prefs.libraryView = (Prefs.libraryView + 1) % 4
@@ -195,13 +196,13 @@ fun LibraryScreen(
                 Spacer(Modifier.width(16.dp))
                 Icon(
                     Icons.Rounded.Sort,
-                    "ترتيب",
+                    t("ترتيب"),
                     tint = Palette.textDim,
                     modifier = Modifier.size(20.dp).clickable { showSort = true },
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    SORTS.getOrElse(Prefs.librarySort) { SORTS[0] },
+                    SORTS().getOrElse(Prefs.librarySort) { SORTS()[0] },
                     style = MaterialTheme.typography.labelSmall,
                     color = Palette.textFaint,
                 )
@@ -220,8 +221,8 @@ fun LibraryScreen(
                 if (sortedPlaylists.isEmpty()) {
                     item {
                         EmptyBlock(
-                            title = "لا قوائم بعد",
-                            subtitle = "أنشئ قائمة من الزر أعلى اليمين، وأضف أغاني من قائمتها",
+                            title = t("لا قوائم بعد"),
+                            subtitle = t("أنشئ قائمة من الزر أعلى اليمين، وأضف أغاني من قائمتها"),
                         )
                     }
                 } else if (Prefs.libraryView >= 2) {
@@ -251,7 +252,7 @@ fun LibraryScreen(
             1 -> {
                 val list = favorites.filter { matches(it) }
                 if (list.isEmpty()) {
-                    item { EmptyBlock(title = "لا مفضلة", subtitle = "اضغط القلب على أي أغنية لتظهر هنا") }
+                    item { EmptyBlock(title = t("لا مفضلة"), subtitle = t("اضغط القلب على أي أغنية لتظهر هنا")) }
                 } else {
                     item {
                         Row(
@@ -265,7 +266,7 @@ fun LibraryScreen(
                             )
                             Spacer(Modifier.weight(1f))
                             Text(
-                                "تشغيل",
+                                t("تشغيل"),
                                 style = MaterialTheme.typography.labelLarge,
                                 color = accent.light,
                                 modifier = Modifier.clickable { onPlay(list, 0) },
@@ -285,7 +286,7 @@ fun LibraryScreen(
 
             2 -> {
                 if (savedAlbums.isEmpty()) {
-                    item { EmptyBlock(title = "لا ألبومات محفوظة", subtitle = "احفظ ألبومًا من صفحته ليظهر هنا") }
+                    item { EmptyBlock(title = t("لا ألبومات محفوظة"), subtitle = t("احفظ ألبومًا من صفحته ليظهر هنا")) }
                 } else {
                     items(savedAlbums) { album ->
                         Row(
@@ -306,7 +307,7 @@ fun LibraryScreen(
             3 -> {
                 val list = history.filter { matches(it.track) }
                 if (list.isEmpty()) {
-                    item { EmptyBlock(title = "لا سجل بعد", subtitle = "ما تشغله يظهر هنا بالأيام") }
+                    item { EmptyBlock(title = t("لا سجل بعد"), subtitle = t("ما تشغله يظهر هنا بالأيام")) }
                 } else {
                     var lastDay = ""
                     items(list) { entry ->
@@ -331,7 +332,7 @@ fun LibraryScreen(
                                 .padding(vertical = 12.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text("مسح السجل", style = MaterialTheme.typography.labelLarge, color = Palette.danger)
+                            Text(t("مسح السجل"), style = MaterialTheme.typography.labelLarge, color = Palette.danger)
                         }
                     }
                 }
@@ -339,7 +340,7 @@ fun LibraryScreen(
 
             4 -> {
                 if (downloads.isEmpty()) {
-                    item { EmptyBlock(title = "لا تنزيلات", subtitle = "نزّل أغنية من قائمتها لتعمل بلا اتصال") }
+                    item { EmptyBlock(title = t("لا تنزيلات"), subtitle = t("نزّل أغنية من قائمتها لتعمل بلا اتصال")) }
                 } else {
                     item {
                         Text(
@@ -365,8 +366,8 @@ fun LibraryScreen(
                     item {
                         Column(Modifier.fillMaxWidth().padding(16.dp)) {
                             EmptyBlock(
-                                title = "موسيقى الهاتف",
-                                subtitle = if (scanning) "جارٍ المسح…" else "امنح الإذن ليقرأ أغاني جهازك",
+                                title = t("موسيقى الهاتف"),
+                                subtitle = if (scanning) t("جارٍ المسح…") else t("امنح الإذن ليقرأ أغاني جهازك"),
                             )
                             Box(
                                 Modifier.fillMaxWidth().glass(radius = 50.dp)
@@ -377,7 +378,7 @@ fun LibraryScreen(
                                     .padding(vertical = 12.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text("مسح ملفات الهاتف", style = MaterialTheme.typography.labelLarge, color = accent.light)
+                                Text(t("مسح ملفات الهاتف"), style = MaterialTheme.typography.labelLarge, color = accent.light)
                             }
                         }
                     }
@@ -395,7 +396,7 @@ fun LibraryScreen(
 
             6 -> {
                 if (follows.isEmpty()) {
-                    item { EmptyBlock(title = "لا متابعين", subtitle = "تابع فنانًا من صفحته ليظهر هنا") }
+                    item { EmptyBlock(title = t("لا متابعين"), subtitle = t("تابع فنانًا من صفحته ليظهر هنا")) }
                 } else {
                     items(follows) { name ->
                         Row(
@@ -418,12 +419,12 @@ fun LibraryScreen(
 
     if (showCreate) {
         WatarSheet(onDismiss = { showCreate = false }) {
-            Text("قائمة جديدة", style = MaterialTheme.typography.titleLarge, color = Palette.text)
+            Text(t("قائمة جديدة"), style = MaterialTheme.typography.titleLarge, color = Palette.text)
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = newName,
                 onValueChange = { newName = it },
-                placeholder = { Text("اسم القائمة", color = Palette.textFaint) },
+                placeholder = { Text(t("اسم القائمة"), color = Palette.textFaint) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -445,19 +446,19 @@ fun LibraryScreen(
                 }.padding(vertical = 13.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("إنشاء", style = MaterialTheme.typography.labelLarge, color = accent.light)
+                Text(t("إنشاء"), style = MaterialTheme.typography.labelLarge, color = accent.light)
             }
         }
     }
 
     if (showFolder) {
         WatarSheet(onDismiss = { showFolder = false }) {
-            Text("مجلد جديد", style = MaterialTheme.typography.titleLarge, color = Palette.text)
+            Text(t("مجلد جديد"), style = MaterialTheme.typography.titleLarge, color = Palette.text)
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = folderName,
                 onValueChange = { folderName = it },
-                placeholder = { Text("اسم المجلد", color = Palette.textFaint) },
+                placeholder = { Text(t("اسم المجلد"), color = Palette.textFaint) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -479,16 +480,16 @@ fun LibraryScreen(
                 }.padding(vertical = 13.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("إنشاء", style = MaterialTheme.typography.labelLarge, color = accent.light)
+                Text(t("إنشاء"), style = MaterialTheme.typography.labelLarge, color = accent.light)
             }
         }
     }
 
     if (showSort) {
         WatarSheet(onDismiss = { showSort = false }) {
-            Text("الترتيب", style = MaterialTheme.typography.titleLarge, color = Palette.text)
+            Text(t("الترتيب"), style = MaterialTheme.typography.titleLarge, color = Palette.text)
             Spacer(Modifier.height(8.dp))
-            SORTS.forEachIndexed { index, name ->
+            SORTS().forEachIndexed { index, name ->
                 Row(
                     Modifier.fillMaxWidth().clickable {
                         Prefs.librarySort = index
@@ -552,14 +553,14 @@ private fun FolderRow(folder: Folder, count: Int, onClick: () -> Unit) {
 }
 
 fun dayLabel(at: Long): String {
-    if (at <= 0) return "أقدم"
+    if (at <= 0) return t("أقدم")
     val now = System.currentTimeMillis()
     val diff = now - at
     return when {
-        diff < 6 * 60 * 60 * 1000 -> "الآن"
-        diff < 24 * 60 * 60 * 1000 -> "اليوم"
-        diff < 48 * 60 * 60 * 1000 -> "أمس"
-        diff < 7 * 24 * 60 * 60 * 1000 -> "هذا الأسبوع"
-        else -> "أقدم"
+        diff < 6 * 60 * 60 * 1000 -> t("الآن")
+        diff < 24 * 60 * 60 * 1000 -> t("اليوم")
+        diff < 48 * 60 * 60 * 1000 -> t("أمس")
+        diff < 7 * 24 * 60 * 60 * 1000 -> t("هذا الأسبوع")
+        else -> t("أقدم")
     }
 }

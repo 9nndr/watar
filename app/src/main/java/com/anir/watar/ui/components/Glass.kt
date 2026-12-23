@@ -1,5 +1,6 @@
 package com.anir.watar.ui.components
 
+import com.anir.watar.ui.i18n.t
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -262,7 +263,7 @@ fun EqualizerMark(
 }
 
 @Composable
-fun LoadingBlock(modifier: Modifier = Modifier, text: String = "جارٍ التحميل") {
+fun LoadingBlock(modifier: Modifier = Modifier, text: String = t("جارٍ التحميل")) {
     Column(
         modifier.fillMaxWidth().padding(vertical = 40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

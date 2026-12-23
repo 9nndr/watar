@@ -1,5 +1,6 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -62,19 +63,19 @@ fun DjScreen(
     var loading by remember { mutableStateOf(false) }
     var found by remember { mutableStateOf<List<Track>>(emptyList()) }
     var lastLine by remember { mutableStateOf("") }
-    val suggestions = listOf("مزاج هادي", "راب عربي", "أغاني الثمانينات", "موسيقى للعمل", "أجدد الأغاني")
+    val suggestions = listOf(t("مزاج هادي"), t("راب عربي"), t("أغاني الثمانينات"), t("موسيقى للعمل"), t("أجدد الأغاني"))
 
     Column(Modifier.fillMaxSize().padding(bottom = 120.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlassIconButton(Icons.Rounded.ArrowForward, "رجوع", onClick = onBack)
+            GlassIconButton(Icons.Rounded.ArrowForward, t("رجوع"), onClick = onBack)
             Spacer(Modifier.width(12.dp))
             Column {
-                Text("الدي جي", style = MaterialTheme.typography.headlineMedium, color = Palette.text)
+                Text(t("الدي جي"), style = MaterialTheme.typography.headlineMedium, color = Palette.text)
                 Text(
-                    "اطلب مجموعة، وهو يبنيها ويشغلها",
+                    t("اطلب مجموعة، وهو يبنيها ويشغلها"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Palette.textFaint,
                 )
@@ -89,7 +90,7 @@ fun DjScreen(
                 .padding(14.dp),
         ) {
             Text(
-                "اطلب من الدي جي",
+                t("اطلب من الدي جي"),
                 style = MaterialTheme.typography.titleMedium,
                 color = Palette.text,
             )
@@ -97,7 +98,7 @@ fun DjScreen(
             OutlinedTextField(
                 value = request,
                 onValueChange = { request = it },
-                placeholder = { Text("مثال: حاجة رايقة للطريق", color = Palette.textFaint) },
+                placeholder = { Text(t("مثال: حاجة رايقة للطريق"), color = Palette.textFaint) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -110,7 +111,7 @@ fun DjScreen(
                 trailingIcon = {
                     Icon(
                         Icons.Rounded.Send,
-                        "أرسل",
+                        t("أرسل"),
                         tint = accent.light,
                         modifier = Modifier.clickable {
                             if (request.isNotBlank()) {
@@ -157,7 +158,7 @@ fun DjScreen(
         }
 
         if (loading) {
-            LoadingBlock(text = "الدي جي يختار")
+            LoadingBlock(text = t("الدي جي يختار"))
         }
 
         if (found.isNotEmpty()) {
@@ -165,7 +166,7 @@ fun DjScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("مجموعة الدي جي", style = MaterialTheme.typography.titleMedium, color = Palette.text)
+                Text(t("مجموعة الدي جي"), style = MaterialTheme.typography.titleMedium, color = Palette.text)
                 Spacer(Modifier.weight(1f))
                 Box(
                     Modifier.glass(radius = 50.dp).clickable {
@@ -173,7 +174,7 @@ fun DjScreen(
                         lastLine = "شغّلنا مجموعة من ${found.size} مقطع"
                     }.padding(horizontal = 14.dp, vertical = 7.dp),
                 ) {
-                    Text("شغّل الكل", style = MaterialTheme.typography.labelLarge, color = accent.light)
+                    Text(t("شغّل الكل"), style = MaterialTheme.typography.labelLarge, color = accent.light)
                 }
             }
             LazyColumn {
@@ -188,8 +189,8 @@ fun DjScreen(
             }
         } else if (!loading) {
             EmptyBlock(
-                title = "الدي جي جاهز",
-                subtitle = "اكتب طلبًا أو اختر اقتراحًا، وهو يبني لك مجموعة متصلة",
+                title = t("الدي جي جاهز"),
+                subtitle = t("اكتب طلبًا أو اختر اقتراحًا، وهو يبني لك مجموعة متصلة"),
             )
         }
     }

@@ -1,5 +1,6 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -74,12 +75,12 @@ fun ProfileScreen(
                     EqualizerMark(height = 38.dp, barWidth = 6.dp, animated = false)
                 }
                 Spacer(Modifier.height(12.dp))
-                Text("ملفي", style = MaterialTheme.typography.headlineMedium, color = Palette.text)
+                Text(t("ملفي"), style = MaterialTheme.typography.headlineMedium, color = Palette.text)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Verified, null, tint = accent.light, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(5.dp))
                     Text(
-                        "مكتبتك على هذا الجهاز",
+                        t("مكتبتك على هذا الجهاز"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Palette.textFaint,
                     )
@@ -92,9 +93,9 @@ fun ProfileScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                StatCard("${favorites.size}", "مفضلة", Modifier.weight(1f))
-                StatCard("${playlists.size}", "قوائم", Modifier.weight(1f))
-                StatCard("${downloads.size}", "تنزيلات", Modifier.weight(1f))
+                StatCard("${favorites.size}", t("مفضلة"), Modifier.weight(1f))
+                StatCard("${playlists.size}", t("قوائم"), Modifier.weight(1f))
+                StatCard("${downloads.size}", t("تنزيلات"), Modifier.weight(1f))
             }
         }
 
@@ -102,24 +103,24 @@ fun ProfileScreen(
 
         item {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).glass(radius = 22.dp).padding(6.dp)) {
-                ProfileRow(Icons.Rounded.Settings, "الإعدادات", "كل شيء قابل للتغيير", onSettings)
-                ProfileRow(Icons.Rounded.Equalizer, "المعادل والمؤثرات", "أحزمة وقوائم ومؤثرات", onEqualizer)
-                ProfileRow(Icons.Rounded.GraphicEq, "الدي جي", "اطلب مجموعة متصلة", onDj)
+                ProfileRow(Icons.Rounded.Settings, t("الإعدادات"), t("كل شيء قابل للتغيير"), onSettings)
+                ProfileRow(Icons.Rounded.Equalizer, t("المعادل والمؤثرات"), t("أحزمة وقوائم ومؤثرات"), onEqualizer)
+                ProfileRow(Icons.Rounded.GraphicEq, t("الدي جي"), t("اطلب مجموعة متصلة"), onDj)
                 ProfileRow(
                     Icons.Rounded.MusicNote,
-                    "حساب Spotify",
-                    com.anir.watar.data.SpotifyAuth.session.value?.account?.ifBlank { "متصل" } ?: "غير متصل",
+                    t("حساب Spotify"),
+                    com.anir.watar.data.SpotifyAuth.session.value?.account?.ifBlank { t("متصل") } ?: t("غير متصل"),
                     onSpotify,
                 )
-                ProfileRow(Icons.Rounded.History, "السجل", "${history.size} مقطع", onHistory)
-                ProfileRow(Icons.Rounded.Favorite, "المفضلة", "${favorites.size} أغنية") {
+                ProfileRow(Icons.Rounded.History, t("السجل"), "${history.size} مقطع", onHistory)
+                ProfileRow(Icons.Rounded.Favorite, t("المفضلة"), "${favorites.size} أغنية") {
                     if (favorites.isNotEmpty()) onPlay(favorites, 0)
                 }
             }
         }
 
         if (follows.isNotEmpty()) {
-            item { SectionLabel("فنانون تتابعهم") }
+            item { SectionLabel(t("فنانون تتابعهم")) }
             item {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -137,7 +138,7 @@ fun ProfileScreen(
         }
 
         if (playlists.isNotEmpty()) {
-            item { SectionLabel("قوائمك") }
+            item { SectionLabel(t("قوائمك")) }
             item {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
@@ -160,7 +161,7 @@ fun ProfileScreen(
             Column(
                 Modifier.fillMaxWidth().padding(20.dp).glass(radius = 20.dp).padding(16.dp),
             ) {
-                Text("مساحة التخزين", style = MaterialTheme.typography.titleMedium, color = Palette.text)
+                Text(t("مساحة التخزين"), style = MaterialTheme.typography.titleMedium, color = Palette.text)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     "التنزيلات ${Downloads.totalBytes() / (1024 * 1024)} م.ب · الكاش ${Downloads.cacheBytes() / (1024 * 1024)} م.ب",

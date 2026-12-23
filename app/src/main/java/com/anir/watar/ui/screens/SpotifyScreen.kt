@@ -1,5 +1,6 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +46,7 @@ import com.anir.watar.ui.theme.LocalAccent
 import com.anir.watar.ui.theme.Palette
 import kotlinx.coroutines.launch
 
-private val SPOTIFY_TABS = listOf("قوائمي", "أعجبني", "آخر ما سمعت", "فنانون")
+private fun SPOTIFY_TABS() = listOf(t("قوائمي"), t("أعجبني"), t("آخر ما سمعت"), t("فنانون"))
 
 @Composable
 fun SpotifyScreen(
@@ -89,12 +90,12 @@ fun SpotifyScreen(
             Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlassIconButton(Icons.Rounded.ArrowForward, "رجوع", onClick = onBack)
+            GlassIconButton(Icons.Rounded.ArrowForward, t("رجوع"), onClick = onBack)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("حساب Spotify", style = MaterialTheme.typography.headlineMedium, color = Palette.text)
+                Text(t("حساب Spotify"), style = MaterialTheme.typography.headlineMedium, color = Palette.text)
                 Text(
-                    session?.account?.ifBlank { "متصل" } ?: "غير متصل",
+                    session?.account?.ifBlank { t("متصل") } ?: t("غير متصل"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Palette.textFaint,
                 )
@@ -109,15 +110,15 @@ fun SpotifyScreen(
                         artists = emptyList()
                     }.padding(horizontal = 14.dp, vertical = 7.dp),
                 ) {
-                    Text("خروج", style = MaterialTheme.typography.labelLarge, color = Palette.danger)
+                    Text(t("خروج"), style = MaterialTheme.typography.labelLarge, color = Palette.danger)
                 }
             }
         }
 
         if (!SpotifyAuth.isConfigured()) {
             EmptyBlock(
-                title = "التسجيل غير مهيأ",
-                subtitle = "هذا البناء من غير معرّف تطبيق Spotify، فالتسجيل مقفول.",
+                title = t("التسجيل غير مهيأ"),
+                subtitle = t("هذا البناء من غير معرّف تطبيق Spotify، فالتسجيل مقفول."),
             )
             return@Column
         }
@@ -125,7 +126,7 @@ fun SpotifyScreen(
         if (session == null) {
             Column(Modifier.fillMaxWidth().padding(20.dp)) {
                 Text(
-                    "سجّل بحساب Spotify وهنجيب قوائمك وأغانيك المحفوظة والفنانين اللي بتتابعهم، ونشغّلهم من يوتيوب ميوزيك.",
+                    t("سجّل بحساب Spotify وهنجيب قوائمك وأغانيك المحفوظة والفنانين اللي بتتابعهم، ونشغّلهم من يوتيوب ميوزيك."),
                     style = MaterialTheme.typography.bodyLarge,
                     color = Palette.textDim,
                 )
@@ -133,11 +134,11 @@ fun SpotifyScreen(
                 Box(
                     Modifier.fillMaxWidth().glass(radius = 50.dp).clickable {
                         val opened = SpotifyAuth.begin(context)
-                        if (!opened) message = "تعذر فتح صفحة Spotify"
+                        if (!opened) message = t("تعذر فتح صفحة Spotify")
                     }.padding(vertical = 14.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("تسجيل الدخول إلى Spotify", style = MaterialTheme.typography.labelLarge, color = accent.light)
+                    Text(t("تسجيل الدخول إلى Spotify"), style = MaterialTheme.typography.labelLarge, color = accent.light)
                 }
                 if (message.isNotBlank()) {
                     Spacer(Modifier.height(10.dp))
@@ -151,11 +152,11 @@ fun SpotifyScreen(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SPOTIFY_TABS.forEachIndexed { index, name -> Chip(name, tab == index) { tab = index } }
+            SPOTIFY_TABS().forEachIndexed { index, name -> Chip(name, tab == index) { tab = index } }
         }
 
         if (loading) {
-            LoadingBlock(text = "جارٍ قراءة حسابك")
+            LoadingBlock(text = t("جارٍ قراءة حسابك"))
         }
 
         val picked = openPlaylist
@@ -187,7 +188,7 @@ fun SpotifyScreen(
                 }.padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("شغّل اللي له مقابل", style = MaterialTheme.typography.labelLarge, color = accent.light)
+                Text(t("شغّل اللي له مقابل"), style = MaterialTheme.typography.labelLarge, color = accent.light)
             }
             androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize()) {
                 items(playlistTracks.size) { index ->
@@ -235,7 +236,7 @@ fun SpotifyScreen(
             when (tab) {
                 0 -> {
                     if (playlists.isEmpty() && !loading) {
-                        EmptyBlock(title = "لا قوائم", subtitle = "الحساب متصل لكن مفيش قوائم محفوظة")
+                        EmptyBlock(title = t("لا قوائم"), subtitle = t("الحساب متصل لكن مفيش قوائم محفوظة"))
                     }
                     playlists.forEach { playlist ->
                         Row(
@@ -268,7 +269,7 @@ fun SpotifyScreen(
 
                 1 -> {
                     if (liked.isEmpty() && !loading) {
-                        EmptyBlock(title = "لا أغاني محفوظة", subtitle = "أو مفيش مقابل ليها على يوتيوب")
+                        EmptyBlock(title = t("لا أغاني محفوظة"), subtitle = t("أو مفيش مقابل ليها على يوتيوب"))
                     }
                     liked.forEach { track ->
                         TrackRow(
@@ -282,7 +283,7 @@ fun SpotifyScreen(
 
                 2 -> {
                     if (recents.isEmpty() && !loading) {
-                        EmptyBlock(title = "لا سجل", subtitle = "آخر ما سمعته على Spotify يظهر هنا")
+                        EmptyBlock(title = t("لا سجل"), subtitle = t("آخر ما سمعته على Spotify يظهر هنا"))
                     }
                     recents.forEach { track ->
                         TrackRow(
@@ -296,7 +297,7 @@ fun SpotifyScreen(
 
                 else -> {
                     if (artists.isEmpty() && !loading) {
-                        EmptyBlock(title = "لا فنانين", subtitle = "الفنانين اللي بتتابعهم على Spotify")
+                        EmptyBlock(title = t("لا فنانين"), subtitle = t("الفنانين اللي بتتابعهم على Spotify"))
                     }
                     artists.forEach { artist ->
                         Row(

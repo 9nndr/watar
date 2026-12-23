@@ -1,5 +1,6 @@
 package com.anir.watar.player
 
+import com.anir.watar.ui.i18n.t
 import android.content.Context
 import android.net.Uri
 import androidx.media3.common.AudioAttributes
@@ -124,7 +125,7 @@ object PlayerHub {
                 if ((http == 403 || http == 410) && !retriedFresh) {
                     retriedFresh = true
                     resolved.clear()
-                    state.update { it.copy(buffering = true, error = null, qualityNote = "رابط البث انتهى، بنجيبه من جديد") }
+                    state.update { it.copy(buffering = true, error = null, qualityNote = t("رابط البث انتهى، بنجيبه من جديد")) }
                     load(currentIndex, autoPlay = true)
                     return
                 }
@@ -132,9 +133,9 @@ object PlayerHub {
                     it.copy(
                         buffering = false,
                         error = when (http) {
-                            403, 410 -> "يوتيوب رفض رابط البث (403). المصدر محتاج توكن تشغيل، مش مشكلة في المقطع."
-                            404 -> "المقطع مش موجود على المصدر"
-                            null -> "تعذر تشغيل هذا المقطع"
+                            403, 410 -> t("يوتيوب رفض رابط البث (403). المصدر محتاج توكن تشغيل، مش مشكلة في المقطع.")
+                            404 -> t("المقطع مش موجود على المصدر")
+                            null -> t("تعذر تشغيل هذا المقطع")
                             else -> "تعذر تشغيل هذا المقطع (خطأ $http)"
                         },
                     )
@@ -181,9 +182,9 @@ object PlayerHub {
     fun playSingle(track: Track) = play(listOf(track), 0)
 
     /** Plays a plain audio URL. Used by the CI smoke test to verify the player without YouTube. */
-    fun playUrl(url: String, title: String = "اختبار الصوت") {
+    fun playUrl(url: String, title: String = t("اختبار الصوت")) {
         val p = exo ?: return
-        val track = Track(id = "debug-audio", title = title, artist = "اختبار", thumb = "", durationSec = 0L)
+        val track = Track(id = "debug-audio", title = title, artist = t("اختبار"), thumb = "", durationSec = 0L)
         queue = listOf(track)
         currentIndex = 0
         state.update {
@@ -194,21 +195,21 @@ object PlayerHub {
                 positionMs = 0L,
                 durationMs = 0L,
                 index = 0,
-                quality = "اختبار",
+                quality = t("اختبار"),
             )
         }
         runCatching {
             val item = MediaItem.Builder()
                 .setMediaId(track.id)
                 .setUri(url)
-                .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist("اختبار").build())
+                .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(t("اختبار")).build())
                 .build()
             p.setMediaSource(ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(item))
             p.prepare()
             p.play()
         }.onFailure { error ->
             android.util.Log.e("Watar", "debug url playback failed", error)
-            state.update { it.copy(buffering = false, error = "تعذر تشغيل المقطع") }
+            state.update { it.copy(buffering = false, error = t("تعذر تشغيل المقطع")) }
         }
     }
 
@@ -307,10 +308,10 @@ object PlayerHub {
                     p.prepare()
                     if (autoPlay) p.play()
                     p.volume = 1f
-                    state.update { it.copy(buffering = false, quality = "منزّل", offline = true) }
+                    state.update { it.copy(buffering = false, quality = t("منزّل"), offline = true) }
                 }.onFailure { error ->
                     android.util.Log.e("Watar", "local playback failed", error)
-                    state.update { it.copy(buffering = false, error = "تعذر تشغيل الملف المنزّل") }
+                    state.update { it.copy(buffering = false, error = t("تعذر تشغيل الملف المنزّل")) }
                 }
                 return@launch
             }
@@ -327,7 +328,7 @@ object PlayerHub {
                 android.util.Log.e("Watar", "resolve failed for ${track.id}", result.exceptionOrNull())
                 val reason = (result.exceptionOrNull() as? Music.BlockedException)?.message
                 state.update {
-                    it.copy(buffering = false, error = reason ?: "تعذر تشغيل هذا المقطع، جرّب أغنية أخرى")
+                    it.copy(buffering = false, error = reason ?: t("تعذر تشغيل هذا المقطع، جرّب أغنية أخرى"))
                 }
                 return@launch
             }
@@ -351,7 +352,7 @@ object PlayerHub {
                 keepRadioAhead()
             }.onFailure { error ->
                 android.util.Log.e("Watar", "playback setup failed for ${track.id}", error)
-                state.update { s -> s.copy(buffering = false, error = "تعذر تشغيل هذا المقطع") }
+                state.update { s -> s.copy(buffering = false, error = t("تعذر تشغيل هذا المقطع")) }
             }
         }
     }
@@ -380,7 +381,7 @@ object PlayerHub {
             return mediaSource to item
         }
 
-        val direct = source.direct ?: throw IllegalStateException("لا يوجد بث متاح")
+        val direct = source.direct ?: throw IllegalStateException(t("لا يوجد بث متاح"))
         val item = base.setUri(direct).build()
         val mediaSource = ProgressiveMediaSource.Factory(dataSourceFactory).createMediaSource(item)
         return mediaSource to item
@@ -492,7 +493,7 @@ object PlayerHub {
 
     fun setSleepAtTrackEnd() {
         sleepJob?.cancel()
-        state.update { it.copy(sleepLabel = "نهاية المقطع") }
+        state.update { it.copy(sleepLabel = t("نهاية المقطع")) }
         scope.launch {
             val duration = state.value.durationMs
             val position = exo?.currentPosition ?: 0L

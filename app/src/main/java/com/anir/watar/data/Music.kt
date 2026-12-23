@@ -1,5 +1,6 @@
 package com.anir.watar.data
 
+import com.anir.watar.ui.i18n.t
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.schabi.newpipe.extractor.Image
@@ -128,7 +129,7 @@ object Music {
             val info = KioskInfo.getInfo(service, url)
             info.relatedItems.filterIsInstance<StreamInfoItem>().mapNotNull(::toTrack)
         }.getOrDefault(emptyList())
-        if (fromKiosk.isNotEmpty()) fromKiosk else songs("أفضل الأغاني العربية 2026", 24)
+        if (fromKiosk.isNotEmpty()) fromKiosk else songs(t("أفضل الأغاني العربية 2026"), 24)
     }
 
     suspend fun row(query: String, limit: Int = 20): List<Track> = songs(query, limit)
@@ -143,7 +144,7 @@ object Music {
     }
 
     suspend fun podcasts(query: String, limit: Int = 12): List<Track> = io {
-        val base = if (query.isBlank()) "بودكاست" else "بودكاست $query"
+        val base = if (query.isBlank()) t("بودكاست") else "بودكاست $query"
         runCatching {
             items(base, VIDEOS, 40).mapNotNull(::toTrack).filter { it.durationSec >= 600 }.take(limit)
         }.getOrDefault(emptyList())
@@ -229,11 +230,11 @@ object Music {
         }
         throw when (last) {
             is SignInConfirmNotBotException -> BlockedException(
-                "يوتيوب رفض الطلب من الشبكة الحالية (تحقق أنك لست روبوت). جرّب شبكة أخرى أو VPN ثم أعد المحاولة.",
+                t("يوتيوب رفض الطلب من الشبكة الحالية (تحقق أنك لست روبوت). جرّب شبكة أخرى أو VPN ثم أعد المحاولة."),
             )
-            is AgeRestrictedContentException -> BlockedException("المقطع مقيّد بالعمر على يوتيوب")
-            is GeographicRestrictionException -> BlockedException("المقطع محجوب في منطقتك على يوتيوب")
-            else -> BlockedException("تعذر تشغيل هذا المقطع، جرّب أغنية أخرى")
+            is AgeRestrictedContentException -> BlockedException(t("المقطع مقيّد بالعمر على يوتيوب"))
+            is GeographicRestrictionException -> BlockedException(t("المقطع محجوب في منطقتك على يوتيوب"))
+            else -> BlockedException(t("تعذر تشغيل هذا المقطع، جرّب أغنية أخرى"))
         }
     }
 
@@ -252,7 +253,7 @@ object Music {
                     direct = url,
                     mime = muxed.format?.mimeType ?: "video/mp4",
                     durationMs = durationMs,
-                    qualityLabel = "فيديو",
+                    qualityLabel = t("فيديو"),
                     hasVideo = true,
                 )
             }
@@ -301,12 +302,12 @@ object Music {
 
         val muxed = info.videoStreams.firstOrNull {
             it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP && !it.content.isNullOrBlank()
-        } ?: throw IllegalStateException("لا يوجد بث صوتي متاح لهذا المقطع")
+        } ?: throw IllegalStateException(t("لا يوجد بث صوتي متاح لهذا المقطع"))
         AudioSource(
             direct = muxed.content,
             mime = muxed.format?.mimeType ?: "video/mp4",
             durationMs = durationMs,
-            qualityLabel = "مدمج",
+            qualityLabel = t("مدمج"),
             hasVideo = true,
         )
     }
@@ -350,7 +351,7 @@ object Music {
     /** YouTube channel names carry suffixes that no artist page would show. */
     fun cleanArtist(raw: String): String {
         var name = raw
-        for (suffix in listOf(" - Topic", " - موضوع", "Topic", "VEVO", "Official", "official")) {
+        for (suffix in listOf(" - Topic", t(" - موضوع"), "Topic", "VEVO", "Official", "official")) {
             if (name.endsWith(suffix, ignoreCase = true)) name = name.dropLast(suffix.length).trim()
         }
         name = name.removeSuffix("-").trim()

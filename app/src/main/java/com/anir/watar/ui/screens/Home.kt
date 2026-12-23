@@ -1,5 +1,6 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -53,7 +54,7 @@ import com.anir.watar.ui.components.glass
 import com.anir.watar.ui.theme.LocalAccent
 import com.anir.watar.ui.theme.Palette
 
-private val FILTERS = listOf("الكل", "عربي", "أجنبي", "جديد", "فنانين", "ألبومات", "بودكاست")
+private fun FILTERS() = listOf(t("الكل"), t("عربي"), t("أجنبي"), t("جديد"), t("فنانين"), t("ألبومات"), t("بودكاست"))
 
 @Composable
 fun HomeScreen(
@@ -67,7 +68,7 @@ fun HomeScreen(
     onMore: (Track) -> Unit,
 ) {
     val accent = LocalAccent.current
-    var filter by remember { mutableStateOf("الكل") }
+    var filter by remember { mutableStateOf(t("الكل")) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var trending by remember { mutableStateOf<List<Track>>(emptyList()) }
@@ -87,15 +88,15 @@ fun HomeScreen(
         runCatching {
             val hot = Music.trending()
             trending = hot
-            arabic = Music.row("أغاني عربية 2026", 20)
+            arabic = Music.row(t("أغاني عربية 2026"), 20)
             foreign = Music.row("top hits 2026", 20)
-            fresh = Music.row("جديد الأغاني 2026", 20)
+            fresh = Music.row(t("جديد الأغاني 2026"), 20)
             val seed = favorites.firstOrNull() ?: recents.firstOrNull() ?: hot.firstOrNull()
             forYou = if (seed != null) Music.related(seed).take(20) else emptyList()
-            artists = Music.artists("مطربين عرب", 10)
-            albums = Music.albums("ألبومات عربية 2026", 10)
+            artists = Music.artists(t("مطربين عرب"), 10)
+            albums = Music.albums(t("ألبومات عربية 2026"), 10)
             podcasts = Music.podcasts("", 8)
-        }.onFailure { error = "تعذر تحميل الرئيسية، تحقق من الاتصال" }
+        }.onFailure { error = t("تعذر تحميل الرئيسية، تحقق من الاتصال") }
         loading = false
     }
 
@@ -111,22 +112,22 @@ fun HomeScreen(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "وتر",
+                        t("وتر"),
                         style = MaterialTheme.typography.displayLarge,
                         color = Palette.text,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        "موسيقى من يوتيوب ميوزيك",
+                        t("موسيقى من يوتيوب ميوزيك"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Palette.textFaint,
                     )
                 }
-                GlassIconButton(Icons.Rounded.Podcasts, "بودكاست", onClick = onPodcasts)
+                GlassIconButton(Icons.Rounded.Podcasts, t("بودكاست"), onClick = onPodcasts)
                 Spacer(Modifier.width(8.dp))
-                GlassIconButton(Icons.Rounded.Search, "بحث", onClick = onSearch)
+                GlassIconButton(Icons.Rounded.Search, t("بحث"), onClick = onSearch)
                 Spacer(Modifier.width(8.dp))
-                GlassIconButton(Icons.Rounded.Settings, "الإعدادات", onClick = onSettings)
+                GlassIconButton(Icons.Rounded.Settings, t("الإعدادات"), onClick = onSettings)
             }
         }
 
@@ -138,30 +139,30 @@ fun HomeScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                FILTERS.forEach { name ->
+                FILTERS().forEach { name ->
                     Chip(name, filter == name) { filter = name }
                 }
             }
         }
 
         if (loading) {
-            item { LoadingBlock(text = "جارٍ تجهيز الموسيقى") }
+            item { LoadingBlock(text = t("جارٍ تجهيز الموسيقى")) }
         }
         if (error != null && !loading) {
             item {
                 EmptyBlock(
-                    title = "لا يوجد اتصال",
+                    title = t("لا يوجد اتصال"),
                     subtitle = error ?: "",
                     modifier = Modifier.clickable { },
                 )
             }
         }
 
-        fun show(section: String): Boolean = filter == "الكل" || filter == section
+        fun show(section: String): Boolean = filter == t("الكل") || filter == section
 
-        if (filter == "فنانين" || filter == "الكل") {
+        if (filter == t("فنانين") || filter == t("الكل")) {
             if (artists.isNotEmpty()) {
-                item { SectionTitle("فنانون", action = "بحث") { onQuery("مطربين") } }
+                item { SectionTitle(t("فنانون"), action = t("بحث")) { onQuery(t("مطربين")) } }
                 item {
                     LazyRow(
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
@@ -171,7 +172,7 @@ fun HomeScreen(
                             ArtCard(
                                 thumb = artist.thumb,
                                 title = artist.name,
-                                subtitle = "فنان",
+                                subtitle = t("فنان"),
                                 round = true,
                                 size = 118.dp,
                                 onClick = { onArtist(artist.name) },
@@ -182,9 +183,9 @@ fun HomeScreen(
             }
         }
 
-        if (filter == "ألبومات" || filter == "الكل") {
+        if (filter == t("ألبومات") || filter == t("الكل")) {
             if (albums.isNotEmpty()) {
-                item { SectionTitle("ألبومات") }
+                item { SectionTitle(t("ألبومات")) }
                 item {
                     LazyRow(
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp),
@@ -204,9 +205,9 @@ fun HomeScreen(
             }
         }
 
-        if (filter == "بودكاست" || filter == "الكل") {
+        if (filter == t("بودكاست") || filter == t("الكل")) {
             if (podcasts.isNotEmpty()) {
-                item { SectionTitle("بودكاست", action = "الكل") { onPodcasts() } }
+                item { SectionTitle(t("بودكاست"), action = t("الكل")) { onPodcasts() } }
                 items(podcasts) { track ->
                     TrackRow(
                         track = track,
@@ -218,13 +219,13 @@ fun HomeScreen(
             }
         }
 
-        if (show("عربي")) {
+        if (show(t("عربي"))) {
             if (trending.isNotEmpty()) {
-                item { SectionTitle("شائع الآن") }
+                item { SectionTitle(t("شائع الآن")) }
                 item { TrackStrip(trending) { index -> onPlay(trending, index) } }
             }
             if (arabic.isNotEmpty()) {
-                item { SectionTitle("عربي") }
+                item { SectionTitle(t("عربي")) }
                 items(arabic.take(6)) { track ->
                     TrackRow(
                         track = track,
@@ -236,8 +237,8 @@ fun HomeScreen(
             }
         }
 
-        if (show("أجنبي") && foreign.isNotEmpty()) {
-            item { SectionTitle("أجنبي") }
+        if (show(t("أجنبي")) && foreign.isNotEmpty()) {
+            item { SectionTitle(t("أجنبي")) }
             items(foreign.take(6)) { track ->
                 TrackRow(
                     track = track,
@@ -248,8 +249,8 @@ fun HomeScreen(
             }
         }
 
-        if (show("جديد") && fresh.isNotEmpty()) {
-            item { SectionTitle("جديد") }
+        if (show(t("جديد")) && fresh.isNotEmpty()) {
+            item { SectionTitle(t("جديد")) }
             items(fresh.take(6)) { track ->
                 TrackRow(
                     track = track,
@@ -260,8 +261,8 @@ fun HomeScreen(
             }
         }
 
-        if (show("الكل") && forYou.isNotEmpty()) {
-            item { SectionTitle("لك") }
+        if (show(t("الكل")) && forYou.isNotEmpty()) {
+            item { SectionTitle(t("لك")) }
             items(forYou.take(6)) { track ->
                 TrackRow(
                     track = track,
@@ -302,7 +303,7 @@ private fun TrackStrip(tracks: List<Track>, onPlay: (Int) -> Unit) {
                 Box(Modifier.fillMaxWidth().height(2.dp).background(accent.light.copy(alpha = 0.35f)))
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "تشغيل",
+                    t("تشغيل"),
                     style = MaterialTheme.typography.labelSmall,
                     color = accent.light,
                     fontSize = 10.sp,

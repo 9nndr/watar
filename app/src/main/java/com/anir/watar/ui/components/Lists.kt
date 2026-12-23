@@ -1,5 +1,6 @@
 package com.anir.watar.ui.components
 
+import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -153,7 +154,7 @@ fun TrackRow(
                     Spacer(Modifier.width(6.dp))
                     Icon(
                         Icons.Rounded.DownloadDone,
-                        "منزّل",
+                        t("منزّل"),
                         tint = accent.light,
                         modifier = Modifier.size(13.dp),
                     )
@@ -172,7 +173,7 @@ fun TrackRow(
         ) {
             Icon(
                 if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                "مفضلة",
+                t("مفضلة"),
                 tint = if (favorite) accent.light else Palette.textFaint,
                 modifier = Modifier.size(19.dp),
             )
@@ -223,7 +224,7 @@ fun ArtCard(
                     .clickable { onPlay?.invoke() ?: onClick() },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.PlayArrow, "تشغيل", tint = accent.light, modifier = Modifier.size(17.dp))
+                Icon(Icons.Rounded.PlayArrow, t("تشغيل"), tint = accent.light, modifier = Modifier.size(17.dp))
             }
             if (badge != null) {
                 Box(Modifier.align(Alignment.TopStart).padding(8.dp)) {
@@ -283,7 +284,7 @@ fun MiniPlayer(
                 Text(
                     when {
                         state.error != null -> state.error
-                        state.buffering -> "جارٍ التحميل…"
+                        state.buffering -> t("جارٍ التحميل…")
                         else -> track.artist
                     },
                     style = MaterialTheme.typography.bodyMedium,
@@ -298,7 +299,7 @@ fun MiniPlayer(
             ) {
                 Icon(
                     if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    if (state.isPlaying) "إيقاف" else "تشغيل",
+                    if (state.isPlaying) t("إيقاف") else t("تشغيل"),
                     tint = accent.light,
                     modifier = Modifier.size(22.dp),
                 )
@@ -308,7 +309,7 @@ fun MiniPlayer(
                 Modifier.size(40.dp).clickable { PlayerHub.next() },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.SkipNext, "التالي", tint = Palette.textDim, modifier = Modifier.size(22.dp))
+                Icon(Icons.Rounded.SkipNext, t("التالي"), tint = Palette.textDim, modifier = Modifier.size(22.dp))
             }
         }
         ThinProgress(
@@ -326,10 +327,10 @@ fun BottomBar(
 ) {
     val accent = LocalAccent.current
     val items = listOf(
-        Triple("الرئيسية", Icons.Rounded.Home, 0),
-        Triple("بحث", Icons.Rounded.Search, 1),
-        Triple("المكتبة", Icons.Rounded.LibraryMusic, 2),
-        Triple("ملفي", Icons.Rounded.Person, 3),
+        Triple(t("الرئيسية"), Icons.Rounded.Home, 0),
+        Triple(t("بحث"), Icons.Rounded.Search, 1),
+        Triple(t("المكتبة"), Icons.Rounded.LibraryMusic, 2),
+        Triple(t("ملفي"), Icons.Rounded.Person, 3),
     )
     val barShape = RoundedCornerShape(26.dp)
     Row(
@@ -373,7 +374,7 @@ fun BottomBar(
 @Composable
 fun RowActionMore(onClick: () -> Unit) {
     Box(Modifier.size(34.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(Icons.Rounded.MoreVert, "المزيد", tint = Palette.textFaint, modifier = Modifier.size(19.dp))
+        Icon(Icons.Rounded.MoreVert, t("المزيد"), tint = Palette.textFaint, modifier = Modifier.size(19.dp))
     }
 }
 
@@ -404,6 +405,6 @@ fun WatarSheet(
 @Composable
 fun QueueButton(onClick: () -> Unit) {
     Box(Modifier.size(38.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(Icons.Rounded.PlaylistPlay, "الطابور", tint = Palette.textDim, modifier = Modifier.size(21.dp))
+        Icon(Icons.Rounded.PlaylistPlay, t("الطابور"), tint = Palette.textDim, modifier = Modifier.size(21.dp))
     }
 }

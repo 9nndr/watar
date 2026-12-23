@@ -1,5 +1,6 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -59,7 +60,7 @@ import com.anir.watar.ui.theme.LocalAccent
 import com.anir.watar.ui.theme.Palette
 import kotlinx.coroutines.delay
 
-private val TABS = listOf("أفضل نتيجة", "أغاني", "فيديوهات", "ألبومات", "فنانون", "قوائم")
+private fun TABS() = listOf(t("أفضل نتيجة"), t("أغاني"), t("فيديوهات"), t("ألبومات"), t("فنانون"), t("قوائم"))
 
 @Composable
 fun SearchScreen(
@@ -123,7 +124,7 @@ fun SearchScreen(
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
-                    placeholder = { Text("ابحث عن أغنية أو فنان أو ألبوم", color = Palette.textFaint) },
+                    placeholder = { Text(t("ابحث عن أغنية أو فنان أو ألبوم"), color = Palette.textFaint) },
                     leadingIcon = {
                         Icon(
                             Icons.Rounded.Search,
@@ -136,7 +137,7 @@ fun SearchScreen(
                         if (query.isNotBlank()) {
                             Icon(
                                 Icons.Rounded.Close,
-                                "مسح",
+                                t("مسح"),
                                 tint = Palette.textFaint,
                                 modifier = Modifier
                                     .size(20.dp)
@@ -190,7 +191,7 @@ fun SearchScreen(
 
         if (results == null && suggestions.isEmpty()) {
             if (history.isNotEmpty()) {
-                item { SectionTitle("بحث أخير", action = "مسح") {
+                item { SectionTitle(t("بحث أخير"), action = t("مسح")) {
                     history.clear()
                     Prefs.searchHistory = ""
                 } }
@@ -203,15 +204,15 @@ fun SearchScreen(
                     }
                 }
             }
-            item { SectionTitle("فئات") }
+            item { SectionTitle(t("فئات")) }
             item {
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    listOf("عربي", "راب", "كلاسيكيات", "مهرجانات", "أجنبي", "بودكاست").forEach { term ->
+                    listOf(t("عربي"), t("راب"), t("كلاسيكيات"), t("مهرجانات"), t("أجنبي"), t("بودكاست")).forEach { term ->
                         Chip(term, false) {
-                            if (term == "بودكاست") {
+                            if (term == t("بودكاست")) {
                                 onPodcasts("")
                             } else {
                                 query = term
@@ -223,8 +224,8 @@ fun SearchScreen(
             }
             item {
                 EmptyBlock(
-                    title = "ابحث في يوتيوب ميوزيك",
-                    subtitle = "اكتب اسم أغنية أو فنان، أو اختر من بحثك الأخير",
+                    title = t("ابحث في يوتيوب ميوزيك"),
+                    subtitle = t("اكتب اسم أغنية أو فنان، أو اختر من بحثك الأخير"),
                 )
             }
         }
@@ -243,13 +244,13 @@ fun SearchScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    TABS.forEachIndexed { index, name -> Chip(name, tab == index) { tab = index } }
+                    TABS().forEachIndexed { index, name -> Chip(name, tab == index) { tab = index } }
                 }
             }
 
             val songs = Library.filterBlocked(data.songs)
             if (songs.isEmpty() && data.albums.isEmpty() && data.artists.isEmpty()) {
-                item { EmptyBlock(title = "لا نتائج", subtitle = "جرّب كلمة أخرى أو تحقق من الإملاء") }
+                item { EmptyBlock(title = t("لا نتائج"), subtitle = t("جرّب كلمة أخرى أو تحقق من الإملاء")) }
             }
 
             if (tab == 0) {
@@ -258,7 +259,7 @@ fun SearchScreen(
                     item {
                         Column(Modifier.padding(horizontal = 16.dp)) {
                             Text(
-                                "أفضل نتيجة",
+                                t("أفضل نتيجة"),
                                 style = MaterialTheme.typography.titleLarge,
                                 color = Palette.text,
                             )
@@ -298,7 +299,7 @@ fun SearchScreen(
                     )
                 }
                 if (data.artists.isNotEmpty()) {
-                    item { SectionTitle("فنانون") }
+                    item { SectionTitle(t("فنانون")) }
                     item {
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = 16.dp),
@@ -308,7 +309,7 @@ fun SearchScreen(
                                 ArtCard(
                                     thumb = artist.thumb,
                                     title = artist.name,
-                                    subtitle = "فنان",
+                                    subtitle = t("فنان"),
                                     round = true,
                                     size = 110.dp,
                                     onClick = { onArtist(artist.name) },
@@ -318,7 +319,7 @@ fun SearchScreen(
                     }
                 }
                 if (data.albums.isNotEmpty()) {
-                    item { SectionTitle("ألبومات") }
+                    item { SectionTitle(t("ألبومات")) }
                     item {
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = 16.dp),
@@ -392,7 +393,7 @@ fun SearchScreen(
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(artist.name, style = MaterialTheme.typography.titleMedium, color = Palette.text, maxLines = 1)
-                            Text("فنان", style = MaterialTheme.typography.bodyMedium, color = Palette.textDim)
+                            Text(t("فنان"), style = MaterialTheme.typography.bodyMedium, color = Palette.textDim)
                         }
                     }
                 }

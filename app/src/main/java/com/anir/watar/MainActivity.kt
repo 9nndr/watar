@@ -1,5 +1,6 @@
 package com.anir.watar
 
+import com.anir.watar.ui.i18n.t
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -146,6 +147,6 @@ class MainActivity : ComponentActivity() {
 
     private fun handleDebugAudio(intent: Intent?) {
         val url = intent?.getStringExtra("watar_debug_audio") ?: return
-        PlayerHub.playUrl(url, intent.getStringExtra("watar_debug_title") ?: "اختبار الصوت")
+        PlayerHub.playUrl(url, intent.getStringExtra("watar_debug_title") ?: t("اختبار الصوت"))
     }
 }

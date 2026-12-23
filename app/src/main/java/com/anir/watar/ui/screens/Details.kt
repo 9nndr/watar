@@ -1,5 +1,6 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -85,7 +86,7 @@ fun AlbumScreen(
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                GlassIconButton(Icons.Rounded.ArrowForward, "رجوع", onClick = onBack)
+                GlassIconButton(Icons.Rounded.ArrowForward, t("رجوع"), onClick = onBack)
             }
         }
         item {
@@ -105,33 +106,33 @@ fun AlbumScreen(
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    album.artist.ifBlank { "ألبوم" },
+                    album.artist.ifBlank { t("ألبوم") },
                     style = MaterialTheme.typography.bodyLarge,
                     color = Palette.textDim,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    LabelPill(if (tracks.isNotEmpty()) "${tracks.size} أغنية" else "ألبوم")
+                    LabelPill(if (tracks.isNotEmpty()) "${tracks.size} أغنية" else t("ألبوم"))
                     Spacer(Modifier.width(8.dp))
                     LabelPill("${formatDuration(tracks.sumOf { it.durationSec })}")
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ActionPill("تشغيل", Icons.Rounded.PlayArrow, filled = true) {
+                    ActionPill(t("تشغيل"), Icons.Rounded.PlayArrow, filled = true) {
                         if (tracks.isNotEmpty()) onPlay(tracks, 0)
                     }
-                    ActionPill("عشوائي", Icons.Rounded.Shuffle, filled = false) {
+                    ActionPill(t("عشوائي"), Icons.Rounded.Shuffle, filled = false) {
                         if (tracks.isNotEmpty()) {
                             val shuffled = tracks.shuffled()
                             onPlay(shuffled, 0)
                         }
                     }
-                    ActionPill("تنزيل", Icons.Rounded.Download, filled = false) {
+                    ActionPill(t("تنزيل"), Icons.Rounded.Download, filled = false) {
                         scope.launch { tracks.take(12).forEach { Downloads.start(it) } }
                     }
                     ActionPill(
-                        if (Library.isAlbumSaved(album.url)) "محفوظ" else "حفظ",
+                        if (Library.isAlbumSaved(album.url)) t("محفوظ") else t("حفظ"),
                         if (Library.isAlbumSaved(album.url)) Icons.Rounded.Check else Icons.Rounded.Add,
                         filled = false,
                     ) {
@@ -143,7 +144,7 @@ fun AlbumScreen(
         }
         if (loading) item { LoadingBlock() }
         if (!loading && tracks.isEmpty()) {
-            item { EmptyBlock(title = "لا أغاني", subtitle = "لم نجد مقاطع لهذا الألبوم على المصدر") }
+            item { EmptyBlock(title = t("لا أغاني"), subtitle = t("لم نجد مقاطع لهذا الألبوم على المصدر")) }
         }
         items(tracks) { track ->
             TrackRow(
@@ -187,7 +188,7 @@ fun ArtistScreen(
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                GlassIconButton(Icons.Rounded.ArrowForward, "رجوع", onClick = onBack)
+                GlassIconButton(Icons.Rounded.ArrowForward, t("رجوع"), onClick = onBack)
             }
         }
         item {
@@ -212,13 +213,13 @@ fun ArtistScreen(
                 }
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ActionPill(if (following) "متابع" else "متابعة", if (following) Icons.Rounded.Check else Icons.Rounded.PersonAdd, filled = !following) {
+                    ActionPill(if (following) t("متابع") else t("متابعة"), if (following) Icons.Rounded.Check else Icons.Rounded.PersonAdd, filled = !following) {
                         Library.toggleFollow(name)
                     }
-                    ActionPill(if (blocked) "محظور" else "حظر", Icons.Rounded.Block, filled = false) {
+                    ActionPill(if (blocked) t("محظور") else t("حظر"), Icons.Rounded.Block, filled = false) {
                         Library.toggleBlocked(name)
                     }
-                    ActionPill("راديو", Icons.Rounded.PlayArrow, filled = false) {
+                    ActionPill(t("راديو"), Icons.Rounded.PlayArrow, filled = false) {
                         // radio of the artist
                         if (songs.isNotEmpty()) onPlay(songs, 0)
                     }
@@ -228,7 +229,7 @@ fun ArtistScreen(
         }
         if (loading) item { LoadingBlock() }
         if (songs.isNotEmpty()) {
-            item { SectionTitle("أفضل الأغاني") }
+            item { SectionTitle(t("أفضل الأغاني")) }
             items(songs.take(10)) { track ->
                 TrackRow(
                     track = track,
@@ -241,7 +242,7 @@ fun ArtistScreen(
             }
         }
         if (albums.isNotEmpty()) {
-            item { SectionTitle("ألبومات") }
+            item { SectionTitle(t("ألبومات")) }
             item {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 16.dp),
@@ -260,7 +261,7 @@ fun ArtistScreen(
             }
         }
         if (!loading && songs.isEmpty() && albums.isEmpty()) {
-            item { EmptyBlock(title = "لا نتائج", subtitle = "لم نجد أغاني لهذا الفنان على المصدر") }
+            item { EmptyBlock(title = t("لا نتائج"), subtitle = t("لم نجد أغاني لهذا الفنان على المصدر")) }
         }
         item { Spacer(Modifier.height(130.dp)) }
     }
@@ -286,9 +287,9 @@ fun PodcastScreen(
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                GlassIconButton(Icons.Rounded.ArrowForward, "رجوع", onClick = onBack)
+                GlassIconButton(Icons.Rounded.ArrowForward, t("رجوع"), onClick = onBack)
                 Spacer(Modifier.width(12.dp))
-                Text("بودكاست", style = MaterialTheme.typography.headlineMedium, color = Palette.text)
+                Text(t("بودكاست"), style = MaterialTheme.typography.headlineMedium, color = Palette.text)
             }
         }
         item {
@@ -299,7 +300,7 @@ fun PodcastScreen(
                 androidx.compose.material3.OutlinedTextField(
                     value = term,
                     onValueChange = { term = it },
-                    placeholder = { Text("ابحث عن بودكاست", color = Palette.textFaint) },
+                    placeholder = { Text(t("ابحث عن بودكاست"), color = Palette.textFaint) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
@@ -314,7 +315,7 @@ fun PodcastScreen(
         }
         if (loading) item { LoadingBlock() }
         if (!loading && episodes.isEmpty()) {
-            item { EmptyBlock(title = "لا حلقات", subtitle = "جرّب كلمة أخرى، البودكاست يأتي من يوتيوب") }
+            item { EmptyBlock(title = t("لا حلقات"), subtitle = t("جرّب كلمة أخرى، البودكاست يأتي من يوتيوب")) }
         }
         items(episodes) { episode ->
             TrackRow(

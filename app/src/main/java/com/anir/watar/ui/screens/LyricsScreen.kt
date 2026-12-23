@@ -1,5 +1,6 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -85,10 +86,10 @@ fun LyricsScreen(onBack: () -> Unit) {
             Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlassIconButton(Icons.Rounded.ArrowForward, "رجوع", onClick = onBack)
+            GlassIconButton(Icons.Rounded.ArrowForward, t("رجوع"), onClick = onBack)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("الكلمات", style = MaterialTheme.typography.headlineMedium, color = Palette.text)
+                Text(t("الكلمات"), style = MaterialTheme.typography.headlineMedium, color = Palette.text)
                 Text(
                     track?.title.orEmpty(),
                     style = MaterialTheme.typography.bodyMedium,
@@ -98,13 +99,13 @@ fun LyricsScreen(onBack: () -> Unit) {
             }
             Icon(
                 Icons.Rounded.Remove,
-                "أصغر",
+                t("أصغر"),
                 tint = Palette.textDim,
                 modifier = Modifier.clickable { sizeStep = (sizeStep - 1).coerceAtLeast(0) }.padding(6.dp),
             )
             Icon(
                 Icons.Rounded.Add,
-                "أكبر",
+                t("أكبر"),
                 tint = Palette.textDim,
                 modifier = Modifier.clickable { sizeStep = (sizeStep + 1).coerceAtMost(sizes.lastIndex) }.padding(6.dp),
             )
@@ -129,13 +130,13 @@ fun LyricsScreen(onBack: () -> Unit) {
         }
 
         if (loading) {
-            LoadingBlock(text = "جارٍ جلب الكلمات")
+            LoadingBlock(text = t("جارٍ جلب الكلمات"))
         } else {
             val data = doc
             if (data == null || (data.lines.isEmpty() && data.plain.isBlank())) {
                 EmptyBlock(
-                    title = "لا كلمات",
-                    subtitle = "لم نجد كلمات لهذا المقطع في LRCLIB",
+                    title = t("لا كلمات"),
+                    subtitle = t("لم نجد كلمات لهذا المقطع في LRCLIB"),
                 )
             } else {
                 LazyColumn(

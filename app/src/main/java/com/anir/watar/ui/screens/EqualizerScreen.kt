@@ -1,5 +1,6 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -76,9 +77,9 @@ fun EqualizerScreen(onBack: () -> Unit) {
             Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlassIconButton(Icons.Rounded.ArrowForward, "رجوع", onClick = onBack)
+            GlassIconButton(Icons.Rounded.ArrowForward, t("رجوع"), onClick = onBack)
             Spacer(Modifier.width(12.dp))
-            Text("المعادل", style = MaterialTheme.typography.headlineMedium, color = Palette.text)
+            Text(t("المعادل"), style = MaterialTheme.typography.headlineMedium, color = Palette.text)
             Spacer(Modifier.weight(1f))
             Switch(
                 checked = enabled,
@@ -99,7 +100,7 @@ fun EqualizerScreen(onBack: () -> Unit) {
             ) {
                 if (spectrum.isEmpty()) {
                     Text(
-                        "شغّل أغنية ليظهر الطيف",
+                        t("شغّل أغنية ليظهر الطيف"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Palette.textFaint,
                     )
@@ -123,7 +124,7 @@ fun EqualizerScreen(onBack: () -> Unit) {
             }
         }
 
-        SectionTitle("قوائم جاهزة")
+        SectionTitle(t("قوائم جاهزة"))
         Row(
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -133,7 +134,7 @@ fun EqualizerScreen(onBack: () -> Unit) {
             }
         }
 
-        SectionTitle("الأحزمة")
+        SectionTitle(t("الأحزمة"))
         Column(
             Modifier
                 .fillMaxWidth()
@@ -143,7 +144,7 @@ fun EqualizerScreen(onBack: () -> Unit) {
         ) {
             if (!available || bands.isEmpty()) {
                 Text(
-                    "معادل الجهاز غير متاح على هذا الهاتف، لكن المؤثرات وقوائم الصوت تعمل.",
+                    t("معادل الجهاز غير متاح على هذا الهاتف، لكن المؤثرات وقوائم الصوت تعمل."),
                     style = MaterialTheme.typography.bodyMedium,
                     color = Palette.textFaint,
                 )
@@ -178,7 +179,7 @@ fun EqualizerScreen(onBack: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(14.dp))
-            Text("الرفع الكلي", style = MaterialTheme.typography.labelLarge, color = Palette.textDim)
+            Text(t("الرفع الكلي"), style = MaterialTheme.typography.labelLarge, color = Palette.textDim)
             Slider(
                 value = preamp.toFloat(),
                 onValueChange = { Eq.setPreamp(it.roundToInt()) },
@@ -187,7 +188,7 @@ fun EqualizerScreen(onBack: () -> Unit) {
             )
         }
 
-        SectionTitle("المؤثرات")
+        SectionTitle(t("المؤثرات"))
         Row(
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -210,18 +211,18 @@ fun EqualizerScreen(onBack: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Refresh, null, tint = Palette.textDim, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(7.dp))
-                    Text("إعادة الضبط", style = MaterialTheme.typography.labelLarge, color = Palette.textDim)
+                    Text(t("إعادة الضبط"), style = MaterialTheme.typography.labelLarge, color = Palette.textDim)
                 }
             }
             Spacer(Modifier.weight(1f))
             Text(
-                if (enabled) "يعمل" else "متوقف",
+                if (enabled) t("يعمل") else t("متوقف"),
                 style = MaterialTheme.typography.labelLarge,
                 color = if (enabled) accent.light else Palette.textFaint,
             )
         }
         Text(
-            "عدد الأحزمة يتبع معادل الجهاز. المؤثرات مبنية من المعادل والصدى والرفع، لا يوجد limiter في مسار صوت أندرويد.",
+            t("عدد الأحزمة يتبع معادل الجهاز. المؤثرات مبنية من المعادل والصدى والرفع، لا يوجد limiter في مسار صوت أندرويد."),
             style = MaterialTheme.typography.bodyMedium,
             color = Palette.textFaint,
             modifier = Modifier.padding(horizontal = 20.dp),

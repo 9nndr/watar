@@ -1,5 +1,6 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -129,25 +130,25 @@ fun PlayerScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                GlassIconButton(Icons.Rounded.ArrowDownward, "إغلاق", onClick = onClose)
+                GlassIconButton(Icons.Rounded.ArrowDownward, t("إغلاق"), onClick = onClose)
                 Spacer(Modifier.weight(1f))
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.clickable { showQuality = true },
                 ) {
                     Text(
-                        "يُشغَّل الآن",
+                        t("يُشغَّل الآن"),
                         style = MaterialTheme.typography.labelSmall,
                         color = Palette.textFaint,
                     )
                     Text(
-                        if (state.quality.isNotBlank()) state.quality else "الجودة",
+                        if (state.quality.isNotBlank()) state.quality else t("الجودة"),
                         style = MaterialTheme.typography.labelSmall,
                         color = accent.light,
                     )
                 }
                 Spacer(Modifier.weight(1f))
-                GlassIconButton(Icons.Rounded.MoreVert, "المزيد", onClick = { track?.let(onMore) })
+                GlassIconButton(Icons.Rounded.MoreVert, t("المزيد"), onClick = { track?.let(onMore) })
             }
 
             Box(
@@ -204,7 +205,7 @@ fun PlayerScreen(
 
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
                 Text(
-                    track?.title ?: "لا شيء يعمل",
+                    track?.title ?: t("لا شيء يعمل"),
                     style = MaterialTheme.typography.headlineMedium,
                     color = Palette.text,
                     maxLines = 2,
@@ -221,7 +222,7 @@ fun PlayerScreen(
                 if (state.buffering && state.error == null) {
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        "جارٍ تجهيز الصوت…",
+                        t("جارٍ تجهيز الصوت…"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = Palette.textDim,
                     )
@@ -267,13 +268,13 @@ fun PlayerScreen(
                 ) {
                     Icon(
                         Icons.Rounded.Shuffle,
-                        "عشوائي",
+                        t("عشوائي"),
                         tint = if (state.shuffle) accent.light else Palette.textDim,
                         modifier = Modifier.size(24.dp).clickable { PlayerHub.setShuffle(!state.shuffle) },
                     )
                     Icon(
                         Icons.Rounded.SkipPrevious,
-                        "السابق",
+                        t("السابق"),
                         tint = Palette.text,
                         modifier = Modifier.size(34.dp).clickable { PlayerHub.previous() },
                     )
@@ -283,20 +284,20 @@ fun PlayerScreen(
                     ) {
                         Icon(
                             if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            "تشغيل",
+                            t("تشغيل"),
                             tint = accent.light,
                             modifier = Modifier.size(36.dp),
                         )
                     }
                     Icon(
                         Icons.Rounded.SkipNext,
-                        "التالي",
+                        t("التالي"),
                         tint = Palette.text,
                         modifier = Modifier.size(34.dp).clickable { PlayerHub.next() },
                     )
                     Icon(
                         if (state.repeat == 2) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                        "إعادة",
+                        t("إعادة"),
                         tint = if (state.repeat != 0) accent.light else Palette.textDim,
                         modifier = Modifier.size(24.dp).clickable { PlayerHub.setRepeat((state.repeat + 1) % 3) },
                     )
@@ -310,37 +311,37 @@ fun PlayerScreen(
                     val favorite = track != null && Library.isFavorite(track.key)
                     Icon(
                         if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                        "مفضلة",
+                        t("مفضلة"),
                         tint = if (favorite) accent.light else Palette.textDim,
                         modifier = Modifier.size(24.dp).clickable { track?.let { Library.toggleFavorite(it) } },
                     )
                     Icon(
                         Icons.Rounded.Lyrics,
-                        "الكلمات",
+                        t("الكلمات"),
                         tint = Palette.textDim,
                         modifier = Modifier.size(24.dp).clickable(onClick = onLyrics),
                     )
                     Icon(
                         Icons.Rounded.PlaylistPlay,
-                        "الطابور",
+                        t("الطابور"),
                         tint = Palette.textDim,
                         modifier = Modifier.size(24.dp).clickable { showQueue = true },
                     )
                     Icon(
                         Icons.Rounded.GraphicEq,
-                        "المعادل",
+                        t("المعادل"),
                         tint = Palette.textDim,
                         modifier = Modifier.size(24.dp).clickable(onClick = onEqualizer),
                     )
                     Icon(
                         Icons.Rounded.Timer,
-                        "مؤقت النوم",
+                        t("مؤقت النوم"),
                         tint = if (state.sleepLabel.isNotBlank()) accent.light else Palette.textDim,
                         modifier = Modifier.size(24.dp).clickable { showSleep = true },
                     )
                     Icon(
                         if (track != null && Downloads.isDownloaded(track)) Icons.Rounded.DownloadDone else Icons.Rounded.Download,
-                        "تنزيل",
+                        t("تنزيل"),
                         tint = if (track != null && Downloads.isDownloaded(track)) accent.light else Palette.textDim,
                         modifier = Modifier.size(24.dp).clickable {
                             val current = track ?: return@clickable
@@ -373,7 +374,7 @@ fun PlayerScreen(
     if (showQueue) {
         WatarSheet(onDismiss = { showQueue = false }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("الطابور", style = MaterialTheme.typography.titleLarge, color = Palette.text)
+                Text(t("الطابور"), style = MaterialTheme.typography.titleLarge, color = Palette.text)
                 Spacer(Modifier.weight(1f))
                 Text(
                     "${queue.size} مقطع",
@@ -382,7 +383,7 @@ fun PlayerScreen(
                 )
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    "تفريغ",
+                    t("تفريغ"),
                     style = MaterialTheme.typography.labelSmall,
                     color = Palette.danger,
                     modifier = Modifier.clickable { PlayerHub.clearQueue() },
@@ -418,21 +419,21 @@ fun PlayerScreen(
                         }
                         Icon(
                             Icons.Rounded.ArrowUpward,
-                            "أعلى",
+                            t("أعلى"),
                             tint = Palette.textFaint,
                             modifier = Modifier.size(18.dp).clickable { PlayerHub.moveInQueue(index, index - 1) },
                         )
                         Spacer(Modifier.width(10.dp))
                         Icon(
                             Icons.Rounded.ArrowDownward,
-                            "أسفل",
+                            t("أسفل"),
                             tint = Palette.textFaint,
                             modifier = Modifier.size(18.dp).clickable { PlayerHub.moveInQueue(index, index + 1) },
                         )
                         Spacer(Modifier.width(10.dp))
                         Icon(
                             Icons.Rounded.Delete,
-                            "حذف",
+                            t("حذف"),
                             tint = Palette.textFaint,
                             modifier = Modifier.size(18.dp).clickable { PlayerHub.removeFromQueue(index) },
                         )
@@ -444,10 +445,10 @@ fun PlayerScreen(
 
     if (showQuality) {
         WatarSheet(onDismiss = { showQuality = false }) {
-            Text("جودة الصوت", style = MaterialTheme.typography.titleLarge, color = Palette.text)
+            Text(t("جودة الصوت"), style = MaterialTheme.typography.titleLarge, color = Palette.text)
             if (state.availableKbps.isNotEmpty()) {
                 Text(
-                    "المتاح لهذا المقطع: " + state.availableKbps.joinToString(" · ") { "$it kbps" },
+                    t("المتاح لهذا المقطع: ") + state.availableKbps.joinToString(" · ") { "$it kbps" },
                     style = MaterialTheme.typography.bodyMedium,
                     color = Palette.textFaint,
                 )
@@ -478,7 +479,7 @@ fun PlayerScreen(
 
     if (showSleep) {
         WatarSheet(onDismiss = { showSleep = false }) {
-            Text("مؤقت النوم", style = MaterialTheme.typography.titleLarge, color = Palette.text)
+            Text(t("مؤقت النوم"), style = MaterialTheme.typography.titleLarge, color = Palette.text)
             Spacer(Modifier.height(6.dp))
             listOf(5, 10, 15, 30, 45, 60).forEach { minutes ->
                 SheetRow(Icons.Rounded.Timer, "$minutes دقيقة") {
@@ -486,11 +487,11 @@ fun PlayerScreen(
                     showSleep = false
                 }
             }
-            SheetRow(Icons.Rounded.Timer, "نهاية المقطع") {
+            SheetRow(Icons.Rounded.Timer, t("نهاية المقطع")) {
                 PlayerHub.setSleepAtTrackEnd()
                 showSleep = false
             }
-            SheetRow(Icons.Rounded.Close, "إلغاء المؤقت", danger = true) {
+            SheetRow(Icons.Rounded.Close, t("إلغاء المؤقت"), danger = true) {
                 PlayerHub.clearSleepTimer()
                 showSleep = false
             }

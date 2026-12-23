@@ -1,5 +1,6 @@
 package com.anir.watar.data
 
+import com.anir.watar.ui.i18n.t
 import android.content.Context
 import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -135,11 +136,11 @@ object Prefs {
         set(value) = putBool("eq_enabled", value)
 
     var eqPreset: String
-        get() = prefs.getString("eq_preset", "مسطح").orEmpty()
+        get() = prefs.getString("eq_preset", t("مسطح")).orEmpty()
         set(value) = putString("eq_preset", value)
 
     var eqEffect: String
-        get() = prefs.getString("eq_effect", "بدون").orEmpty()
+        get() = prefs.getString("eq_effect", t("بدون")).orEmpty()
         set(value) = putString("eq_effect", value)
 
     var eqLevels: String

@@ -1,5 +1,6 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -57,7 +58,7 @@ import com.anir.watar.ui.theme.LocalAccent
 import com.anir.watar.ui.theme.Palette
 import kotlinx.coroutines.launch
 
-private val PL_SORTS = listOf("ترتيب مخصص", "الاسم", "الفنان", "الألبوم", "أُضيف", "المدة")
+private fun PL_SORTS() = listOf(t("ترتيب مخصص"), t("الاسم"), t("الفنان"), t("الألبوم"), t("أُضيف"), t("المدة"))
 
 @Composable
 fun PlaylistScreen(
@@ -84,14 +85,14 @@ fun PlaylistScreen(
         LazyColumn(Modifier.fillMaxSize()) {
             item {
                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    GlassIconButton(Icons.Rounded.ArrowForward, "رجوع", onClick = onBack)
+                    GlassIconButton(Icons.Rounded.ArrowForward, t("رجوع"), onClick = onBack)
                     Spacer(Modifier.width(12.dp))
-                    Text(folder?.name ?: "مجلد", style = MaterialTheme.typography.headlineMedium, color = Palette.text)
+                    Text(folder?.name ?: t("مجلد"), style = MaterialTheme.typography.headlineMedium, color = Palette.text)
                 }
             }
             val inside = playlists.filter { it.folder == folderId }
             if (inside.isEmpty()) {
-                item { EmptyBlock(title = "مجلد فاضي", subtitle = "انقل قوائم إليه من قائمتها") }
+                item { EmptyBlock(title = t("مجلد فاضي"), subtitle = t("انقل قوائم إليه من قائمتها")) }
             }
             items(inside) { playlist ->
                 Row(
@@ -111,8 +112,8 @@ fun PlaylistScreen(
     val playlist = playlists.firstOrNull { it.id == id }
     if (playlist == null) {
         Column(Modifier.fillMaxSize().padding(20.dp)) {
-            GlassIconButton(Icons.Rounded.ArrowForward, "رجوع", onClick = onBack)
-            EmptyBlock(title = "القائمة غير موجودة", subtitle = "ربما حُذفت")
+            GlassIconButton(Icons.Rounded.ArrowForward, t("رجوع"), onClick = onBack)
+            EmptyBlock(title = t("القائمة غير موجودة"), subtitle = t("ربما حُذفت"))
         }
         return
     }
@@ -122,11 +123,11 @@ fun PlaylistScreen(
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                GlassIconButton(Icons.Rounded.ArrowForward, "رجوع", onClick = onBack)
+                GlassIconButton(Icons.Rounded.ArrowForward, t("رجوع"), onClick = onBack)
                 Spacer(Modifier.weight(1f))
-                GlassIconButton(Icons.Rounded.Sort, "ترتيب", onClick = { showSort = true })
+                GlassIconButton(Icons.Rounded.Sort, t("ترتيب"), onClick = { showSort = true })
                 Spacer(Modifier.width(8.dp))
-                GlassIconButton(Icons.Rounded.MoreVert, "المزيد", onClick = { showMenu = true })
+                GlassIconButton(Icons.Rounded.MoreVert, t("المزيد"), onClick = { showMenu = true })
             }
         }
         item {
@@ -162,19 +163,19 @@ fun PlaylistScreen(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                ActionPill("تشغيل", Icons.Rounded.PlayArrow, filled = true) {
+                ActionPill(t("تشغيل"), Icons.Rounded.PlayArrow, filled = true) {
                     if (tracks.isNotEmpty()) onPlay(tracks, 0)
                 }
-                ActionPill("عشوائي", Icons.Rounded.Shuffle, filled = false) {
+                ActionPill(t("عشوائي"), Icons.Rounded.Shuffle, filled = false) {
                     if (tracks.isNotEmpty()) onPlay(tracks.shuffled(), 0)
                 }
-                ActionPill("تنزيل", Icons.Rounded.Download, filled = false) {
+                ActionPill(t("تنزيل"), Icons.Rounded.Download, filled = false) {
                     scope.launch { tracks.forEach { Downloads.start(it) } }
                 }
             }
         }
         if (tracks.isEmpty()) {
-            item { EmptyBlock(title = "القائمة فاضية", subtitle = "أضف أغاني من زر المزيد في أي أغنية") }
+            item { EmptyBlock(title = t("القائمة فاضية"), subtitle = t("أضف أغاني من زر المزيد في أي أغنية")) }
         }
         items(tracks) { track ->
             TrackRow(
@@ -191,9 +192,9 @@ fun PlaylistScreen(
 
     if (showMenu) {
         WatarSheet(onDismiss = { showMenu = false }) {
-            Text("القائمة", style = MaterialTheme.typography.titleLarge, color = Palette.text)
+            Text(t("القائمة"), style = MaterialTheme.typography.titleLarge, color = Palette.text)
             Spacer(Modifier.height(6.dp))
-            SheetRow(Icons.Rounded.Edit, "تعديل الاسم والوصف والغلاف") {
+            SheetRow(Icons.Rounded.Edit, t("تعديل الاسم والوصف والغلاف")) {
                 nameField = playlist.name
                 descField = playlist.description
                 coverField = playlist.cover
@@ -207,12 +208,12 @@ fun PlaylistScreen(
                 }
             }
             if (playlist.folder.isNotEmpty()) {
-                SheetRow(Icons.Rounded.PlayArrow, "أخرج من المجلد") {
+                SheetRow(Icons.Rounded.PlayArrow, t("أخرج من المجلد")) {
                     Library.movePlaylistToFolder(playlist.id, "")
                     showMenu = false
                 }
             }
-            SheetRow(Icons.Rounded.Delete, "حذف القائمة", danger = true) {
+            SheetRow(Icons.Rounded.Delete, t("حذف القائمة"), danger = true) {
                 Library.deletePlaylist(playlist.id)
                 showMenu = false
                 onBack()
@@ -222,9 +223,9 @@ fun PlaylistScreen(
 
     if (showSort) {
         WatarSheet(onDismiss = { showSort = false }) {
-            Text("الترتيب", style = MaterialTheme.typography.titleLarge, color = Palette.text)
+            Text(t("الترتيب"), style = MaterialTheme.typography.titleLarge, color = Palette.text)
             Spacer(Modifier.height(6.dp))
-            PL_SORTS.forEachIndexed { index, label ->
+            PL_SORTS().forEachIndexed { index, label ->
                 Row(
                     Modifier.fillMaxWidth().clickable {
                         sortIndex = index
@@ -243,13 +244,13 @@ fun PlaylistScreen(
 
     if (showEdit) {
         WatarSheet(onDismiss = { showEdit = false }) {
-            Text("تعديل القائمة", style = MaterialTheme.typography.titleLarge, color = Palette.text)
+            Text(t("تعديل القائمة"), style = MaterialTheme.typography.titleLarge, color = Palette.text)
             Spacer(Modifier.height(10.dp))
-            EditField("الاسم", nameField) { nameField = it }
+            EditField(t("الاسم"), nameField) { nameField = it }
             Spacer(Modifier.height(8.dp))
-            EditField("الوصف", descField) { descField = it }
+            EditField(t("الوصف"), descField) { descField = it }
             Spacer(Modifier.height(8.dp))
-            EditField("رابط الغلاف", coverField) { coverField = it }
+            EditField(t("رابط الغلاف"), coverField) { coverField = it }
             Spacer(Modifier.height(12.dp))
             Box(
                 Modifier.fillMaxWidth().glass(radius = 50.dp).clickable {
@@ -260,7 +261,7 @@ fun PlaylistScreen(
                 }.padding(vertical = 13.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("حفظ", style = MaterialTheme.typography.labelLarge, color = accent.light)
+                Text(t("حفظ"), style = MaterialTheme.typography.labelLarge, color = accent.light)
             }
         }
     }

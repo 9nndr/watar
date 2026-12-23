@@ -1,5 +1,6 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.t
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -91,14 +92,14 @@ fun SettingsScreen(
             Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            GlassIconButton(Icons.Rounded.ArrowForward, "رجوع", onClick = onBack)
+            GlassIconButton(Icons.Rounded.ArrowForward, t("رجوع"), onClick = onBack)
             Spacer(Modifier.width(12.dp))
-            Text("الإعدادات", style = MaterialTheme.typography.headlineMedium, color = Palette.text)
+            Text(t("الإعدادات"), style = MaterialTheme.typography.headlineMedium, color = Palette.text)
         }
 
-        Group("التشغيل")
+        Group(t("التشغيل"))
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-            Text("جودة الصوت", style = MaterialTheme.typography.bodyLarge, color = Palette.text)
+            Text(t("جودة الصوت"), style = MaterialTheme.typography.bodyLarge, color = Palette.text)
             Spacer(Modifier.height(6.dp))
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(androidx.compose.foundation.rememberScrollState()),
@@ -115,34 +116,34 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                "من أقل بث متاح لأعلى واحد. لو المستوى المطلوب مش موجود للمقطع، بنشغّل الأقرب ونقولك.",
+                t("من أقل بث متاح لأعلى واحد. لو المستوى المطلوب مش موجود للمقطع، بنشغّل الأقرب ونقولك."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Palette.textFaint,
             )
         }
-        ToggleRow("التشغيل التلقائي", "يُكمل بمقاطع مشابهة لما ينتهي الطابور", Prefs.autoRadio) { Prefs.autoRadio = it }
-        ToggleRow("عشوائي عند البدء", "يبدأ التشغيل عشوائيًا", Prefs.shuffleOnStart) { Prefs.shuffleOnStart = it }
-        ToggleRow("انتقال ناعم", "خفض ورفع الصوت بين المقاطع", Prefs.fade) { Prefs.fade = it }
+        ToggleRow(t("التشغيل التلقائي"), t("يُكمل بمقاطع مشابهة لما ينتهي الطابور"), Prefs.autoRadio) { Prefs.autoRadio = it }
+        ToggleRow(t("عشوائي عند البدء"), t("يبدأ التشغيل عشوائيًا"), Prefs.shuffleOnStart) { Prefs.shuffleOnStart = it }
+        ToggleRow(t("انتقال ناعم"), t("خفض ورفع الصوت بين المقاطع"), Prefs.fade) { Prefs.fade = it }
         SegmentedRow(
-            label = "إعادة",
-            options = listOf("بلا", "الكل", "واحدة"),
+            label = t("إعادة"),
+            options = listOf(t("بلا"), t("الكل"), t("واحدة")),
             selected = Prefs.repeat,
             onSelect = { Prefs.repeat = it },
         )
-        ToggleRow("كانفس", "تشغيل فيديو المقطع بدل الغلاف الثابت", Prefs.canvas) { Prefs.canvas = it }
+        ToggleRow(t("كانفس"), t("تشغيل فيديو المقطع بدل الغلاف الثابت"), Prefs.canvas) { Prefs.canvas = it }
 
-        Group("الحساب")
+        Group(t("الحساب"))
         NavRow(
             Icons.Rounded.AccountCircle,
-            "حساب Spotify",
-            com.anir.watar.data.SpotifyAuth.session.value?.account?.ifBlank { "متصل" } ?: "غير متصل",
+            t("حساب Spotify"),
+            com.anir.watar.data.SpotifyAuth.session.value?.account?.ifBlank { t("متصل") } ?: t("غير متصل"),
             onClick = onSpotify,
         )
 
-        Group("اللغة")
+        Group(t("اللغة"))
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
             Text(
-                "الافتراضي إن التطبيق يتبع لغة الجهاز، وتقدر تثبّت لغة هنا.",
+                t("الافتراضي إن التطبيق يتبع لغة الجهاز، وتقدر تثبّت لغة هنا."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Palette.textFaint,
             )
@@ -156,17 +157,17 @@ fun SettingsScreen(
         }
         NavRow(
             Icons.Rounded.Language,
-            "شاشة البداية",
-            "اختار تسجيل Spotify أو المتابعة من غير حساب",
+            t("شاشة البداية"),
+            t("اختار تسجيل Spotify أو المتابعة من غير حساب"),
             onClick = { Prefs.onboarded = false },
         )
 
-        Group("المعادل")
-        NavRow(Icons.Rounded.Equalizer, "المعادل والمؤثرات", Eq.describe(), onEqualizer)
+        Group(t("المعادل"))
+        NavRow(Icons.Rounded.Equalizer, t("المعادل والمؤثرات"), Eq.describe(), onEqualizer)
 
-        Group("المظهر")
+        Group(t("المظهر"))
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
-            Text("لون الواجهة", style = MaterialTheme.typography.labelLarge, color = Palette.textDim)
+            Text(t("لون الواجهة"), style = MaterialTheme.typography.labelLarge, color = Palette.textDim)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 accentOptions.forEachIndexed { index, option ->
@@ -176,7 +177,7 @@ fun SettingsScreen(
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("حجم الواجهة", style = MaterialTheme.typography.labelLarge, color = Palette.textDim)
+                Text(t("حجم الواجهة"), style = MaterialTheme.typography.labelLarge, color = Palette.textDim)
                 Spacer(Modifier.weight(1f))
                 Text("${Prefs.uiScale}%", style = MaterialTheme.typography.labelLarge, color = accent.light)
             }
@@ -189,35 +190,35 @@ fun SettingsScreen(
             )
         }
         SegmentedRow(
-            label = "جودة الأغلفة",
-            options = listOf("منخفضة", "افتراضية", "عالية"),
+            label = t("جودة الأغلفة"),
+            options = listOf(t("منخفضة"), t("افتراضية"), t("عالية")),
             selected = Prefs.artworkQuality,
             onSelect = { Prefs.artworkQuality = it },
         )
-        ToggleRow("ضبابية خلف الغلاف", "خلفية ضبابية من صورة المقطع", Prefs.blurArtwork) { Prefs.blurArtwork = it }
-        ToggleRow("تقليل الحركة", "بلا حركات انتقال", Prefs.reduceMotion) { Prefs.reduceMotion = it }
-        ToggleRow("تقييد الإطارات", "يقلل استهلاك البطارية", Prefs.frameCap) { Prefs.frameCap = it }
+        ToggleRow(t("ضبابية خلف الغلاف"), t("خلفية ضبابية من صورة المقطع"), Prefs.blurArtwork) { Prefs.blurArtwork = it }
+        ToggleRow(t("تقليل الحركة"), t("بلا حركات انتقال"), Prefs.reduceMotion) { Prefs.reduceMotion = it }
+        ToggleRow(t("تقييد الإطارات"), t("يقلل استهلاك البطارية"), Prefs.frameCap) { Prefs.frameCap = it }
 
-        Group("المكتبة")
+        Group(t("المكتبة"))
         SegmentedRow(
-            label = "طريقة العرض",
-            options = listOf("قائمة", "قائمة", "شبكة", "شبكة"),
+            label = t("طريقة العرض"),
+            options = listOf(t("قائمة"), t("قائمة"), t("شبكة"), t("شبكة")),
             selected = Prefs.libraryView,
             onSelect = { Prefs.libraryView = it },
         )
         SegmentedRow(
-            label = "الترتيب",
-            options = listOf("الأحدث", "أُضيف", "أبجدي", "المنشئ"),
+            label = t("الترتيب"),
+            options = listOf(t("الأحدث"), t("أُضيف"), t("أبجدي"), t("المنشئ")),
             selected = Prefs.librarySort,
             onSelect = { Prefs.librarySort = it },
         )
-        ToggleRow("بحث في المكتبة", "أظهر حقل البحث أعلى المكتبة", Prefs.librarySearch) { Prefs.librarySearch = it }
-        ToggleRow("الأغلفة فقط", "اعرض المكتبة كأغلفة", Prefs.coversOnly) { Prefs.coversOnly = it }
+        ToggleRow(t("بحث في المكتبة"), t("أظهر حقل البحث أعلى المكتبة"), Prefs.librarySearch) { Prefs.librarySearch = it }
+        ToggleRow(t("الأغلفة فقط"), t("اعرض المكتبة كأغلفة"), Prefs.coversOnly) { Prefs.coversOnly = it }
 
-        Group("التخزين")
+        Group(t("التخزين"))
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("حد الكاش", style = MaterialTheme.typography.labelLarge, color = Palette.textDim)
+                Text(t("حد الكاش"), style = MaterialTheme.typography.labelLarge, color = Palette.textDim)
                 Spacer(Modifier.weight(1f))
                 Text("${Prefs.cacheLimitMb} م.ب", style = MaterialTheme.typography.labelLarge, color = accent.light)
             }
@@ -233,22 +234,22 @@ fun SettingsScreen(
                 color = Palette.textFaint,
             )
         }
-        NavRow(Icons.Rounded.Delete, "مسح الكاش", "الصوت المنزّل يبقى", onClick = {
+        NavRow(Icons.Rounded.Delete, t("مسح الكاش"), t("الصوت المنزّل يبقى"), onClick = {
             Downloads.clearCache()
         })
-        NavRow(Icons.Rounded.CloudDownload, "مسح كل التنزيلات", "${Library.downloads.value.size} مقطع", onClick = {
+        NavRow(Icons.Rounded.CloudDownload, t("مسح كل التنزيلات"), "${Library.downloads.value.size} مقطع", onClick = {
             Downloads.clearAll()
         })
 
-        Group("عن التطبيق")
-        InfoLine("الإصدار", BuildConfig.VERSION_NAME)
+        Group(t("عن التطبيق"))
+        InfoLine(t("الإصدار"), BuildConfig.VERSION_NAME)
         NavRow(
             Icons.Rounded.Refresh,
-            if (checking) "جارٍ التحقق…" else "التحقق من التحديث",
+            if (checking) t("جارٍ التحقق…") else t("التحقق من التحديث"),
             when {
-                upToDate -> "أنت على أحدث إصدار"
-                updateError -> "تعذر الاتصال، جرّب مرة أخرى"
-                else -> "من GitHub Releases"
+                upToDate -> t("أنت على أحدث إصدار")
+                updateError -> t("تعذر الاتصال، جرّب مرة أخرى")
+                else -> t("من GitHub Releases")
             },
         ) {
             if (!checking) {
@@ -274,7 +275,7 @@ fun SettingsScreen(
             Text("تحديث ${info.version}", style = MaterialTheme.typography.titleLarge, color = Palette.text)
             Spacer(Modifier.height(8.dp))
             Text(
-                info.notes.take(600).ifBlank { "إصدار جديد من وتر." },
+                info.notes.take(600).ifBlank { t("إصدار جديد من وتر.") },
                 style = MaterialTheme.typography.bodyMedium,
                 color = Palette.textDim,
             )

@@ -1,5 +1,6 @@
 package com.anir.watar.player
 
+import com.anir.watar.ui.i18n.t
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
 import android.media.audiofx.LoudnessEnhancer
@@ -17,8 +18,8 @@ object Eq {
     data class Band(val index: Short, val hz: Int, val min: Short, val max: Short)
 
     val enabled = MutableStateFlow(false)
-    val preset = MutableStateFlow("مسطح")
-    val effect = MutableStateFlow("بدون")
+    val preset = MutableStateFlow(t("مسطح"))
+    val effect = MutableStateFlow(t("بدون"))
     val levels = MutableStateFlow<List<Int>>(emptyList())
     val preamp = MutableStateFlow(0)
     val bands = MutableStateFlow<List<Band>>(emptyList())
@@ -34,11 +35,11 @@ object Eq {
     private var sessionId = 0
 
     val presets: List<String> = listOf(
-        "مسطح", "صوت", "باص", "رقص", "إلكتروني", "هيب هوب", "جاز", "كلاسيكي", "صاخب", "مخصص",
+        t("مسطح"), t("صوت"), t("باص"), t("رقص"), t("إلكتروني"), t("هيب هوب"), t("جاز"), t("كلاسيكي"), t("صاخب"), t("مخصص"),
     )
 
     val effects: List<String> = listOf(
-        "بدون", "تحت الماء", "تحت الماء الموجة", "لو-فاي", "تليفون", "صدى", "كورس", "ريفييرب",
+        t("بدون"), t("تحت الماء"), t("تحت الماء الموجة"), t("لو-فاي"), t("تليفون"), t("صدى"), t("كورس"), t("ريفييرب"),
     )
 
     fun attach(audioSessionId: Int) {
@@ -90,7 +91,7 @@ object Eq {
         if (index !in current.indices) return
         current[index] = value
         levels.value = current
-        preset.value = "مخصص"
+        preset.value = t("مخصص")
         apply()
     }
 
@@ -101,8 +102,8 @@ object Eq {
 
     fun reset() {
         levels.value = List(bands.value.size) { 0 }
-        preset.value = "مسطح"
-        effect.value = "بدون"
+        preset.value = t("مسطح")
+        effect.value = t("بدون")
         preamp.value = 0
         apply()
     }
@@ -166,28 +167,28 @@ object Eq {
     )
 
     private val EFFECTS: Map<String, Effect> = mapOf(
-        "بدون" to Effect(0, 0, 0, 0, 0, 0),
-        "تحت الماء" to Effect(300, 0, PresetReverb.PRESET_SMALLROOM.toInt(), 300, 200, -900),
-        "تحت الماء الموجة" to Effect(400, 200, PresetReverb.PRESET_LARGEHALL.toInt(), 400, 300, -1200),
-        "لو-فاي" to Effect(500, 0, 0, 200, 400, -800),
-        "تليفون" to Effect(0, 0, 0, -1200, 700, -1100),
-        "صدى" to Effect(0, 0, PresetReverb.PRESET_LARGEHALL.toInt(), 0, 100, -200),
-        "كورس" to Effect(0, 900, PresetReverb.PRESET_MEDIUMROOM.toInt(), 0, 200, 0),
-        "ريفييرب" to Effect(0, 300, PresetReverb.PRESET_MEDIUMHALL.toInt(), 0, 0, -300),
+        t("بدون") to Effect(0, 0, 0, 0, 0, 0),
+        t("تحت الماء") to Effect(300, 0, PresetReverb.PRESET_SMALLROOM.toInt(), 300, 200, -900),
+        t("تحت الماء الموجة") to Effect(400, 200, PresetReverb.PRESET_LARGEHALL.toInt(), 400, 300, -1200),
+        t("لو-فاي") to Effect(500, 0, 0, 200, 400, -800),
+        t("تليفون") to Effect(0, 0, 0, -1200, 700, -1100),
+        t("صدى") to Effect(0, 0, PresetReverb.PRESET_LARGEHALL.toInt(), 0, 100, -200),
+        t("كورس") to Effect(0, 900, PresetReverb.PRESET_MEDIUMROOM.toInt(), 0, 200, 0),
+        t("ريفييرب") to Effect(0, 300, PresetReverb.PRESET_MEDIUMHALL.toInt(), 0, 0, -300),
     )
 
     /** Frequency curves per preset, in millibels, from low to high. */
     private val PRESETS: Map<String, List<Int>> = mapOf(
-        "مسطح" to listOf(0, 0, 0, 0, 0),
-        "صوت" to listOf(-150, -50, 100, 300, 250),
-        "باص" to listOf(600, 400, 100, -50, -100),
-        "رقص" to listOf(500, 200, 0, 300, 400),
-        "إلكتروني" to listOf(400, 100, -100, 200, 500),
-        "هيب هوب" to listOf(550, 300, 50, 150, 200),
-        "جاز" to listOf(300, 150, 0, 200, 250),
-        "كلاسيكي" to listOf(350, 200, -50, 250, 300),
-        "صاخب" to listOf(500, 250, 0, 250, 400),
-        "مخصص" to listOf(0, 0, 0, 0, 0),
+        t("مسطح") to listOf(0, 0, 0, 0, 0),
+        t("صوت") to listOf(-150, -50, 100, 300, 250),
+        t("باص") to listOf(600, 400, 100, -50, -100),
+        t("رقص") to listOf(500, 200, 0, 300, 400),
+        t("إلكتروني") to listOf(400, 100, -100, 200, 500),
+        t("هيب هوب") to listOf(550, 300, 50, 150, 200),
+        t("جاز") to listOf(300, 150, 0, 200, 250),
+        t("كلاسيكي") to listOf(350, 200, -50, 250, 300),
+        t("صاخب") to listOf(500, 250, 0, 250, 400),
+        t("مخصص") to listOf(0, 0, 0, 0, 0),
     )
 
     // ------------------------------------------------------------ spectrum
@@ -234,12 +235,12 @@ object Eq {
 
     /** One line for a settings row. */
     fun describe(): String {
-        if (!enabled.value) return "متوقف"
+        if (!enabled.value) return t("متوقف")
         val parts = mutableListOf<String>()
-        if (preset.value.isNotBlank() && preset.value != "مسطح") parts.add(preset.value)
-        if (effect.value.isNotBlank() && effect.value != "بدون") parts.add(effect.value)
+        if (preset.value.isNotBlank() && preset.value != t("مسطح")) parts.add(preset.value)
+        if (effect.value.isNotBlank() && effect.value != t("بدون")) parts.add(effect.value)
         if (preamp.value > 0) parts.add("رفع ${preamp.value}%")
-        return if (parts.isEmpty()) "مسطح" else parts.joinToString(" · ")
+        return if (parts.isEmpty()) t("مسطح") else parts.joinToString(" · ")
     }
 
     fun release() {
