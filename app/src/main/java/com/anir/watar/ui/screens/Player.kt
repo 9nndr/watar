@@ -116,13 +116,14 @@ fun PlayerScreen(
     Box(
         Modifier
             .fillMaxSize()
+            .background(Palette.bg)
             .background(
                 Brush.verticalGradient(
                     listOf(accent.deep.copy(alpha = 0.55f), Palette.bg, Color(0xFF05060A)),
                 ),
             ),
     ) {
-        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -232,18 +233,22 @@ fun PlayerScreen(
                     )
                     Spacer(Modifier.height(6.dp))
                 }
-                Slider(
-                    value = if (state.durationMs > 0) (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f,
-                    onValueChange = { fraction -> PlayerHub.seekTo((fraction * state.durationMs).toLong()) },
-                    colors = SliderDefaults.colors(
-                        thumbColor = accent.light,
-                        activeTrackColor = accent.light,
-                        inactiveTrackColor = Color.White.copy(alpha = 0.16f),
-                    ),
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(formatTime(state.positionMs), style = MaterialTheme.typography.labelSmall, color = Palette.textFaint)
-                    Text(formatTime(state.durationMs), style = MaterialTheme.typography.labelSmall, color = Palette.textFaint)
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
+                ) {
+                    Slider(
+                        value = if (state.durationMs > 0) (state.positionMs.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f,
+                        onValueChange = { fraction -> PlayerHub.seekTo((fraction * state.durationMs).toLong()) },
+                        colors = SliderDefaults.colors(
+                            thumbColor = accent.light,
+                            activeTrackColor = accent.light,
+                            inactiveTrackColor = Color.White.copy(alpha = 0.16f),
+                        ),
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(formatTime(state.positionMs), style = MaterialTheme.typography.labelSmall, color = Palette.textFaint)
+                        Text(formatTime(state.durationMs), style = MaterialTheme.typography.labelSmall, color = Palette.textFaint)
+                    }
                 }
 
                 Row(
