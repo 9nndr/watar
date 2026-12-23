@@ -1,5 +1,7 @@
 package com.anir.watar.ui.screens
 
+import com.anir.watar.ui.i18n.fmtMoveTo
+import com.anir.watar.ui.i18n.fmtSongsWithDuration
 import com.anir.watar.ui.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -151,7 +153,7 @@ fun PlaylistScreen(
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "${tracks.size} أغنية · ${formatDuration(tracks.sumOf { it.durationSec })}",
+                        fmtSongsWithDuration(tracks.size, formatDuration(tracks.sumOf { it.durationSec })),
                         style = MaterialTheme.typography.labelSmall,
                         color = Palette.textFaint,
                     )
@@ -202,7 +204,7 @@ fun PlaylistScreen(
                 showEdit = true
             }
             folders.forEach { folder ->
-                SheetRow(Icons.Rounded.PlayArrow, "انقل إلى: ${folder.name}") {
+                SheetRow(Icons.Rounded.PlayArrow, fmtMoveTo(folder.name)) {
                     Library.movePlaylistToFolder(playlist.id, folder.id)
                     showMenu = false
                 }
