@@ -23,6 +23,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -42,12 +47,21 @@ import com.anir.watar.ui.theme.Palette
  */
 @Composable
 fun StartScreen(
-    onSpotify: () -> Unit,
-    onYouTube: () -> Unit,
+    onSpotify: () -> Boolean,
+    onYouTube: () -> Boolean,
     onSkip: (() -> Unit)? = null,
+    autoClick: String = "",
 ) {
     val accent = LocalAccent.current
     val signedIn = SpotifyAuth.isSignedIn()
+    var message by remember { mutableStateOf("") }
+    // CI drives the two cards without a finger; the transition is the same one a tap makes.
+    LaunchedEffect(autoClick) {
+        when (autoClick) {
+            "spotify" -> if (!onSpotify()) message = t("تعذر فتح صفحة Spotify")
+            "youtube" -> onYouTube()
+        }
+    }
     Column(
         Modifier
             .fillMaxSize()
@@ -70,7 +84,10 @@ fun StartScreen(
             badge = if (signedIn) t(t("متصل بالفعل")) else null,
             primary = true,
             accent = accent.light,
-            onClick = onSpotify,
+            onClick = {
+                message = ""
+                if (!onSpotify()) message = t("تعذر فتح صفحة Spotify")
+            },
         )
         Spacer(Modifier.height(14.dp))
         ChoiceCard(
@@ -79,7 +96,10 @@ fun StartScreen(
             badge = null,
             primary = false,
             accent = accent.light,
-            onClick = onYouTube,
+            onClick = {
+                message = ""
+                onYouTube()
+            },
         )
 
         if (onSkip != null) {
