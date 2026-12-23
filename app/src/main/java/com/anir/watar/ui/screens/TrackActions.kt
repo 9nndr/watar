@@ -58,7 +58,10 @@ fun TrackActionsSheet(
     onDismiss: () -> Unit,
     onPlay: (List<Track>, Int) -> Unit,
     onCredits: (Track) -> Unit,
+    onArtist: (String) -> Unit = {},
+    onAlbum: (AlbumRef) -> Unit = {},
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val accent = LocalAccent.current
     val scope = rememberCoroutineScope()
     val playlists by Library.playlists.collectAsState()
@@ -122,16 +125,39 @@ fun TrackActionsSheet(
                 }
             }
             if (track.artist.isNotBlank()) {
-                SheetRow(Icons.Rounded.Person, "اذهب إلى الفنان") { onDismiss() }
+                SheetRow(Icons.Rounded.Person, "اذهب إلى الفنان") {
+                    onDismiss()
+                    onArtist(track.artist)
+                }
             }
             if (track.album.isNotBlank()) {
-                SheetRow(Icons.Rounded.Album, "اذهب إلى الألبوم") { onDismiss() }
+                SheetRow(Icons.Rounded.Album, "اذهب إلى الألبوم") {
+                    onDismiss()
+                    onAlbum(
+                        AlbumRef(
+                            name = track.album,
+                            url = "https://www.youtube.com/results?search_query=" + java.net.URLEncoder.encode("${track.artist} ${track.album}", "UTF-8"),
+                            artist = track.artist,
+                            thumb = track.thumb,
+                        ),
+                    )
+                }
             }
             SheetRow(Icons.Rounded.Info, "معلومات المقطع") {
                 onDismiss()
                 onCredits(track)
             }
-            SheetRow(Icons.Rounded.Share, "مشاركة الرابط") { onDismiss() }
+            SheetRow(Icons.Rounded.Share, "مشاركة الرابط") {
+                val link = if (track.local) track.localUri else track.url
+                val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(android.content.Intent.EXTRA_TEXT, "${track.title} — ${track.artist}\n$link")
+                }
+                runCatching {
+                    context.startActivity(android.content.Intent.createChooser(intent, "مشاركة"))
+                }
+                onDismiss()
+            }
         } else {
             Text("أضف إلى قائمة", style = MaterialTheme.typography.titleMedium, color = Palette.text)
             Spacer(Modifier.height(8.dp))

@@ -75,7 +75,7 @@ import com.anir.watar.ui.theme.LocalAccent
 import com.anir.watar.ui.theme.Palette
 import kotlinx.coroutines.launch
 
-private val LIB_TABS = listOf("قوائم", "مفضلة", "سجل", "تنزيلات", "ملفات", "متابعون")
+private val LIB_TABS = listOf("قوائم", "مفضلة", "ألبومات", "سجل", "تنزيلات", "ملفات", "متابعون")
 private val SORTS = listOf("الأحدث", "أُضيف", "أبجدي", "المنشئ")
 
 @Composable
@@ -104,6 +104,7 @@ fun LibraryScreen(
     val history by Library.history.collectAsState()
     val downloads by Library.downloads.collectAsState()
     val follows by Library.follows.collectAsState()
+    val savedAlbums by Library.savedAlbums.collectAsState()
 
     val context = androidx.compose.ui.platform.LocalContext.current
     val permission = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
@@ -282,6 +283,26 @@ fun LibraryScreen(
             }
 
             2 -> {
+                if (savedAlbums.isEmpty()) {
+                    item { EmptyBlock(title = "لا ألبومات محفوظة", subtitle = "احفظ ألبومًا من صفحته ليظهر هنا") }
+                } else {
+                    items(savedAlbums) { album ->
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            CoverArt(album.thumb, 54.dp, 14.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(album.name, style = MaterialTheme.typography.titleMedium, color = Palette.text, maxLines = 1)
+                                Text(album.artist, style = MaterialTheme.typography.bodyMedium, color = Palette.textDim, maxLines = 1)
+                            }
+                        }
+                    }
+                }
+            }
+
+            3 -> {
                 val list = history.filter { matches(it.track) }
                 if (list.isEmpty()) {
                     item { EmptyBlock(title = "لا سجل بعد", subtitle = "ما تشغله يظهر هنا بالأيام") }
@@ -315,7 +336,7 @@ fun LibraryScreen(
                 }
             }
 
-            3 -> {
+            4 -> {
                 if (downloads.isEmpty()) {
                     item { EmptyBlock(title = "لا تنزيلات", subtitle = "نزّل أغنية من قائمتها لتعمل بلا اتصال") }
                 } else {
@@ -338,7 +359,7 @@ fun LibraryScreen(
                 }
             }
 
-            4 -> {
+            5 -> {
                 if (localTracks.isEmpty()) {
                     item {
                         Column(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -371,7 +392,7 @@ fun LibraryScreen(
                 }
             }
 
-            5 -> {
+            6 -> {
                 if (follows.isEmpty()) {
                     item { EmptyBlock(title = "لا متابعين", subtitle = "تابع فنانًا من صفحته ليظهر هنا") }
                 } else {

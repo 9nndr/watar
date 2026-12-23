@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.core.content.ContextCompat
@@ -36,6 +37,41 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         com.anir.watar.ui.DebugNav.start = intent.getStringExtra("watar_debug_screen")
         handleDebugAudio(intent)
+    }
+
+    /** Hardware and headset keys, the phone counterpart of Rustify's keyboard shortcuts. */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        when (keyCode) {
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK -> {
+                PlayerHub.toggle()
+                return true
+            }
+            KeyEvent.KEYCODE_MEDIA_PLAY -> {
+                PlayerHub.toggle()
+                return true
+            }
+            KeyEvent.KEYCODE_MEDIA_PAUSE -> {
+                PlayerHub.toggle()
+                return true
+            }
+            KeyEvent.KEYCODE_MEDIA_NEXT -> {
+                PlayerHub.next()
+                return true
+            }
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
+                PlayerHub.previous()
+                return true
+            }
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
+                PlayerHub.seekTo(PlayerHub.state.value.positionMs + 10_000)
+                return true
+            }
+            KeyEvent.KEYCODE_MEDIA_REWIND -> {
+                PlayerHub.seekTo((PlayerHub.state.value.positionMs - 10_000).coerceAtLeast(0))
+                return true
+            }
+        }
+        return super.onKeyDown(keyCode, event)
     }
 
     private fun handleDebugAudio(intent: Intent?) {

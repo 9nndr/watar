@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Check
@@ -128,6 +129,13 @@ fun AlbumScreen(
                     }
                     ActionPill("تنزيل", Icons.Rounded.Download, filled = false) {
                         scope.launch { tracks.take(12).forEach { Downloads.start(it) } }
+                    }
+                    ActionPill(
+                        if (Library.isAlbumSaved(album.url)) "محفوظ" else "حفظ",
+                        if (Library.isAlbumSaved(album.url)) Icons.Rounded.Check else Icons.Rounded.Add,
+                        filled = false,
+                    ) {
+                        Library.toggleAlbum(album)
                     }
                 }
                 Spacer(Modifier.height(16.dp))

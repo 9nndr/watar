@@ -288,6 +288,8 @@ fun WatarApp() {
                     onDismiss = { sheetTrack = null },
                     onPlay = { tracks, index -> play(tracks, index) },
                     onCredits = { creditsTrack = track },
+                    onArtist = { name -> push(Route.Artist(name)) },
+                    onAlbum = { album -> push(Route.Album(album)) },
                 )
             }
 

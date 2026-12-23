@@ -34,6 +34,9 @@ object Library {
     private val _blocked = MutableStateFlow<List<String>>(emptyList())
     val blocked: StateFlow<List<String>> = _blocked
 
+    private val _savedAlbums = MutableStateFlow<List<AlbumRef>>(emptyList())
+    val savedAlbums: StateFlow<List<AlbumRef>> = _savedAlbums
+
     private val _downloads = MutableStateFlow<List<DownloadEntry>>(emptyList())
     val downloads: StateFlow<List<DownloadEntry>> = _downloads
 
@@ -47,6 +50,7 @@ object Library {
         _follows.value = read("follows", ListSerializer(String.serializer())) ?: emptyList()
         _blocked.value = read("blocked", ListSerializer(String.serializer())) ?: emptyList()
         _downloads.value = read("downloads", ListSerializer(DownloadEntry.serializer())) ?: emptyList()
+        _savedAlbums.value = read("albums", ListSerializer(AlbumRef.serializer())) ?: emptyList()
         _recents.value = _history.value.map { it.track }
     }
 
@@ -226,6 +230,18 @@ object Library {
         val blocked = _blocked.value
         if (blocked.isEmpty()) return tracks
         return tracks.filterNot { track -> blocked.any { it.equals(track.artist, ignoreCase = true) } }
+    }
+
+    // ------------------------------------------------------- saved albums
+
+    fun isAlbumSaved(url: String): Boolean = _savedAlbums.value.any { it.url == url }
+
+    fun toggleAlbum(album: AlbumRef) {
+        _savedAlbums.value = if (isAlbumSaved(album.url)) _savedAlbums.value.filterNot { it.url == album.url }
+        else listOf(album) + _savedAlbums.value
+        store.edit()
+            .putString("albums", json.encodeToString(ListSerializer(AlbumRef.serializer()), _savedAlbums.value))
+            .apply()
     }
 
     // ---------------------------------------------------------- downloads
