@@ -31,12 +31,10 @@ object Net {
         if (started) return
         started = true
         NewPipe.init(DownloaderBridge())
-        // YouTube refuses stream URLs without a playback attestation token; the extractor
-        // appends &pot=<token> to stream URLs when a provider is registered.
-        runCatching {
-            org.schabi.newpipe.extractor.services.youtube.YoutubeStreamExtractor
-                .setPoTokenProvider(com.anir.watar.player.potoken.PoTokenProviderImpl)
-        }.onFailure { android.util.Log.e("Watar", "poToken provider not registered", it) }
+        // YouTube refuses stream URLs without a playback attestation token; with a provider
+        // registered the extractor appends &pot=<token> to the stream URL itself.
+        org.schabi.newpipe.extractor.services.youtube.extractors.YoutubeStreamExtractor
+            .setPoTokenProvider(com.anir.watar.player.potoken.PoTokenProviderImpl)
     }
 
     private class DownloaderBridge : Downloader() {
