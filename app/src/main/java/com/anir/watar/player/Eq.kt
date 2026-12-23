@@ -1,5 +1,6 @@
 package com.anir.watar.player
 
+import com.anir.watar.ui.i18n.fmtGain
 import com.anir.watar.ui.i18n.t
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Equalizer
@@ -239,7 +240,7 @@ object Eq {
         val parts = mutableListOf<String>()
         if (preset.value.isNotBlank() && preset.value != t("مسطح")) parts.add(preset.value)
         if (effect.value.isNotBlank() && effect.value != t("بدون")) parts.add(effect.value)
-        if (preamp.value > 0) parts.add("رفع ${preamp.value}%")
+        if (preamp.value > 0) parts.add(fmtGain(preamp.value))
         return if (parts.isEmpty()) t("مسطح") else parts.joinToString(" · ")
     }
 
