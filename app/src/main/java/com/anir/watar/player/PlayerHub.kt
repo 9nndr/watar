@@ -242,7 +242,6 @@ object PlayerHub {
         currentIndex = index
         val track = list[index]
         Library.addRecent(track)
-        Dj.announce(track.title, track.artist)
         state.update {
             it.copy(
                 track = track,
@@ -476,7 +475,6 @@ object PlayerHub {
     fun stop() {
         exo?.pause()
         exo?.clearMediaItems()
-        Dj.stop()
         state.value = Ui()
         queue = emptyList()
         currentIndex = 0

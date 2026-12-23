@@ -109,7 +109,6 @@ fun SettingsScreen(
             selected = Prefs.repeat,
             onSelect = { Prefs.repeat = it },
         )
-        ToggleRow("الدي جي", "مقدمة منطوقة قبل كل مقطع", Prefs.djVoice) { Prefs.djVoice = it }
         ToggleRow("كانفس", "تشغيل فيديو المقطع بدل الغلاف الثابت", Prefs.canvas) { Prefs.canvas = it }
 
         Group("المعادل")

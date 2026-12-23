@@ -7,7 +7,6 @@ import com.anir.watar.data.Music
 import com.anir.watar.data.Net
 import com.anir.watar.data.Prefs
 import com.anir.watar.data.SpotifyAuth
-import com.anir.watar.player.Dj
 import com.anir.watar.player.PlayerHub
 
 class App : Application() {
@@ -19,7 +18,6 @@ class App : Application() {
         Downloads.init(this)
         Net.init()
         Music.configure()
-        Dj.init(this)
         PlayerHub.ensure(this)
     }
 }

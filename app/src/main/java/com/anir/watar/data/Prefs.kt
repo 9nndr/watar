@@ -77,10 +77,6 @@ object Prefs {
         get() = prefs.getInt("repeat", 0)
         set(value) = putInt("repeat", value)
 
-    var djVoice: Boolean
-        get() = prefs.getBoolean("dj_voice", true)
-        set(value) = putBool("dj_voice", value)
-
     // -------------------------------------------------------------- library
 
     var libraryView: Int

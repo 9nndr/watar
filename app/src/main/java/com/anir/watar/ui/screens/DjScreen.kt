@@ -38,7 +38,6 @@ import com.anir.watar.data.Library
 import com.anir.watar.data.Music
 import com.anir.watar.data.Prefs
 import com.anir.watar.data.Track
-import com.anir.watar.player.Dj
 import com.anir.watar.player.PlayerHub
 import com.anir.watar.ui.components.Chip
 import com.anir.watar.ui.components.EmptyBlock
@@ -62,7 +61,7 @@ fun DjScreen(
     var request by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var found by remember { mutableStateOf<List<Track>>(emptyList()) }
-    var lastLine by remember { mutableStateOf(Dj.lastLine) }
+    var lastLine by remember { mutableStateOf("") }
     val suggestions = listOf("مزاج هادي", "راب عربي", "أغاني الثمانينات", "موسيقى للعمل", "أجدد الأغاني")
 
     Column(Modifier.fillMaxSize().padding(bottom = 120.dp)) {
@@ -75,7 +74,7 @@ fun DjScreen(
             Column {
                 Text("الدي جي", style = MaterialTheme.typography.headlineMedium, color = Palette.text)
                 Text(
-                    if (Prefs.djVoice) "المقدمات الصوتية تعمل" else "المقدمات الصوتية متوقفة",
+                    "اطلب مجموعة، وهو يبنيها ويشغلها",
                     style = MaterialTheme.typography.bodyMedium,
                     color = Palette.textFaint,
                 )
@@ -171,8 +170,7 @@ fun DjScreen(
                 Box(
                     Modifier.glass(radius = 50.dp).clickable {
                         onPlay(found, 0)
-                        Dj.announce(found.firstOrNull()?.title.orEmpty(), found.firstOrNull()?.artist.orEmpty())
-                        lastLine = Dj.lastLine
+                        lastLine = "شغّلنا مجموعة من ${found.size} مقطع"
                     }.padding(horizontal = 14.dp, vertical = 7.dp),
                 ) {
                     Text("شغّل الكل", style = MaterialTheme.typography.labelLarge, color = accent.light)
