@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
         }
 
         intent?.getStringExtra("watar_debug_lang")?.let { com.anir.watar.data.Prefs.langCode = it }
+        intent?.getStringExtra("watar_debug_start")?.let { com.anir.watar.data.Prefs.debugStart = it }
         handleSpotify(intent)
         val debugScreen = intent.getStringExtra("watar_debug_screen")
         if (debugScreen != null) com.anir.watar.data.Prefs.debugScreen = debugScreen
